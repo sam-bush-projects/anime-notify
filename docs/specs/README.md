@@ -90,6 +90,7 @@ Too small:
 | [skills](skills.md) | harness | root, harness | implemented |
 | [slice-sizing](slice-sizing.md) | harness | root, harness | implemented |
 | [subagents](subagents.md) | harness | root, harness | implemented |
+| [template-setup](template-setup.md) | harness | root, harness | draft |
 | [template-sync](template-sync.md) | harness | root, harness | approved (AC-8 pending after merge) |
 | [test-pyramid](test-pyramid.md) | harness | root, test-utils, harness | implemented |
 | [usage-handoff](usage-handoff.md) | harness | root, harness | approved |
