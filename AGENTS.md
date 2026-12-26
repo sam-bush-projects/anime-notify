@@ -2,11 +2,11 @@
 
 ## Product
 
-`ai-bootstrap` is a **template repository** for AI-led development. It holds no product. It holds the harness: the files, checks, agents and rules that let a coding agent plan, build, test and verify changes safely while a human approves every spec. Projects copy it and then add their own packages.
+`anime-notify`: a publicly released phone app. People pick anime shows in the app and get a push notification when the subtitled episode is due on streaming.
 
 ## Status
 
-- **Exists:** the harness, guardrails included; status per layer: `docs/specs/README.md`. **Planned:** the rest of `docs/harness-plan.md`, one layer per PR.
+- **Exists:** no product code yet, only the harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`; status per layer: `docs/specs/README.md`. **Planned:** the product, one approved spec at a time. Not decided yet: the app framework, the server and the source of episode times.
 
 ## Commands
 
@@ -19,7 +19,7 @@ pnpm test:e2e  # every package's e2e tests; also in CI
 grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm template:sync [--open]  # list (or open issues for) unported template PRs
 pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh)
-pnpm setup:check  # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh)
+pnpm setup:check --no-template  # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh)
 pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs; exit 1 on a conflict
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
 pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
@@ -32,7 +32,7 @@ pnpm pr:queue <n>  # queue: your own green PR; others when asked
 
 - `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it. `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
 - `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan and the owner's harness decisions.
-- `bootstrap.md` (public raw URL, path A or B); `docs/harness-bootstrap-prompt.md` (new repos' harness; retros update it). `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
+- `docs/harness-bootstrap-prompt.md`: the prompt the harness was built from. `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
 - `packages/*` join `pnpm check` with no root config change. `harness` checks the harness config; `test-utils` is shared.
 - PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`. Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger, only in copies).
 
