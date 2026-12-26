@@ -1,5 +1,5 @@
 ---
-status: draft # draft | approved | implemented | superseded
+status: approved # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 evidence-date: 2026-12-26 # the day the sources were read
@@ -25,7 +25,7 @@ evidence-date: 2026-12-26 # the day the sources were read
 
 - Any app feature, and the choice of app framework, server or source of episode times → product specs.
 - The words "the README copy steps" in `docs/specs/review-verdicts.md` AC-4 → its own small fix PR.
-- The template sync ledger → open question below.
+- The template sync ledger (`docs/template-sync.md`) → its own small PR.
 - Renaming the root package and the `@ai-bootstrap/` scope → not planned. The same names make template changes easier to port.
 
 ## Behaviour
@@ -55,25 +55,15 @@ Slice 1 goes first because the checker's tests need the README text that slice 2
 
 ## Open questions
 
-- **How does this reach `main`, given that PR #1 already holds both slices without a spec?** → default: A.
-
-  | Option                                                                    | Basis          | Evidence                                                                                                                                                                         | Source            |
-  | ------------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-  | **A. Three PRs: this spec, slice 1, then PR #1 as slice 2 (recommended)** | data, judgment | PR #1 is 505 core lines without the spec and new tests. Once slice 1 merges and PR #1 merges `main`, only slice 2 is left in it. It follows every size rule, with no force-push. | `pnpm slice:size` |
-  | B. Everything in PR #1                                                    | judgment       | One merge for you instead of three. It needs your exception for the 600-line cap, for two slices in one PR and for two specs in one PR.                                          |                   |
-
-- **Should this repo get issues for new template changes (`docs/template-sync.md`)?** → default: A.
-
-  | Option                                  | Basis          | Evidence                                                                                                                                                            | Source                                                                     |
-  | --------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-  | **A. Yes, in its own PR (recommended)** | data, judgment | `travel-map` has the ledger. It is a separate concern from this change, and needs the `template-sync` label. Until it exists, the daily workflow does nothing here. | `gh api repos/sam-bush-projects/travel-map/contents/docs/template-sync.md` |
-  | B. No                                   | judgment       | No extra issues to handle, but harness fixes in the template have to be noticed by hand.                                                                            |                                                                            |
+None open.
 
 ## Decisions
 
 - 2026-12-26: a new public repo in `sam-bush-projects`, with TypeScript, Node and pnpm.
 - 2026-12-26: agent sessions run in claude.ai project threads and on the `claude` VM.
 - 2026-12-26: write this spec before the setup change goes in.
+- 2026-12-26: Sam approved this spec, to reach `main` in three PRs: this spec, slice 1, then PR #1 as slice 2. Once slice 1 merges and PR #1 merges `main`, only slice 2 is left in PR #1. Putting everything in PR #1 was the other option; it needed exceptions to the 600-line cap and to the one-slice and one-spec rules.
+- 2026-12-26: this repo gets an issue for each new template change, like `travel-map`. The ledger goes in its own PR, and Sam creates the `template-sync` label.
 
 ## Dependencies
 
