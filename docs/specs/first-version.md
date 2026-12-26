@@ -1,0 +1,212 @@
+---
+status: approved # draft | approved | implemented | superseded
+phase: product
+packages: [server, app]
+evidence-date: 2026-12-26 # the day the sources were read
+---
+
+# first-version: follow a show and get a push when its subtitled episode is due
+
+## Problem
+
+People who watch subtitled anime have to check streaming sites to learn whether a new episode is out. `anime-notify` should tell them. This spec builds the smallest version that does it for real: a person finds a show, follows it, and their own phone gets a push when the subtitled episode is due.
+
+## Scope
+
+**In:**
+
+- `packages/server`: a small HTTP API, a database and a job that runs every minute.
+- `packages/app`: an Expo app with a search screen and a "My shows" screen.
+- Subtitled episode times from the AnimeSchedule API, for every streaming service it lists.
+- Request limits on the public API.
+- A test push, so a person can check that alerts reach their phone.
+- The credit "Powered by AnimeSchedule.net", with a link, that the API terms require.
+
+**Out:** (each item says where it goes instead)
+
+- Dubbed and Japanese broadcast alerts → a later spec, if people ask.
+- Importing a list from AniList or MyAnimeList → a later spec.
+- Choosing streaming services or quiet hours → a later spec.
+- Store listings, privacy policy, protection against large distributed abuse, and the second phone platform → the release spec.
+- Checking that an episode is really live on the streaming service → not planned. No usable public source was found.
+- Any way to make money → not planned. AnimeSchedule requires written approval first.
+
+## Behaviour
+
+**Devices.** There are no accounts. On first use the app sends its push token to `POST /devices` and gets a random device key. The server stores only a hash of the key. Every other request, except the health check, needs it as a bearer token.
+
+- Registering a push token that is already stored replaces the old device and deletes its follows.
+- On each start the app compares its push token with the one it last sent, and sends a changed one to `PUT /devices/me`. The follows stay. If another device holds that token, that device and its follows are deleted.
+- When the server answers 401, the app drops its key, registers again and says `Your list was reset. Follow your shows again.`
+
+**API.**
+
+| Request                  | Returns                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| `GET /health`            | 200 `{ ok: true }`                                                                       |
+| `POST /devices`          | 201 `{ deviceKey }`; 400 for a value that is not an Expo push token                      |
+| `PUT /devices/me`        | 204, and the push token is replaced; 400 as above                                        |
+| `POST /test-push`        | 202, and one push to that device                                                         |
+| `GET /shows?q=`          | 200 `{ shows }`: id, title, image and streaming services; 400 under 2 letters            |
+| `GET /follows`           | 200 `{ follows }`: each show with its title, image and next subtitled episode, or `null` |
+| `PUT /follows/<show>`    | 204; following twice changes nothing; 404 for a show the server doesn't know             |
+| `DELETE /follows/<show>` | 204; unfollowing a show that is not followed changes nothing                             |
+
+- A missing or unknown device key gives 401. If AnimeSchedule is down, `GET /shows` gives 503.
+- The server stores the id, title, image and services of each show a search returns. Following reads that row, so it needs no AnimeSchedule call.
+- Limits, each per minute and per network address (IPv6 by its /64): 10 registrations, 5 test pushes, 30 searches, 60 of anything else. Over a limit gives 429. The limits are approximate, because Cloudflare counts them per location.
+- The app never talks to AnimeSchedule. Its token is a server secret and is never in the app, the repo or a log line.
+
+**Schedule.** The server keeps AnimeSchedule's subtitled timetable for this week and next week, and refreshes it every 15 minutes. It keeps only the fields it uses. An entry is identified by its show and first episode number. A successful fetch of a week replaces every stored entry of that week, so an entry that moved or disappeared leaves no old copy.
+
+**Alert rule.** One domain module decides which alerts are due. Handlers and the job call it and never repeat it. An episode is due for a device when all of these are true:
+
+- the device follows the show;
+- the listed time has passed, by 2 hours at most;
+- the entry is a subtitled one and is not marked `delayed-air`;
+- that device has not been alerted for that episode.
+
+**Every minute.** If a followed episode is due, the job first fetches this week and next week again, then applies the rule again.
+
+- An episode that moved or was delayed is not alerted. It is alerted at its new time.
+- If that fetch fails, the job uses the stored timetable when it is at most 60 minutes old. Otherwise it waits and tries again the next minute.
+- An entry that covers several episodes gives one alert that names the range.
+- The job records an alert before it sends it, so a crash can lose an alert but never repeat one. When Expo refuses a request, only the records of that request are removed and the job tries again the next minute. A timeout keeps the records, because Expo may have accepted the request.
+- The push title is the show's title. The body is `Episode 5 is due now with subtitles` or `Episodes 1–4 are due now with subtitles`.
+
+**App.**
+
+- "My shows" lists followed shows with the next episode in the phone's time zone. A show with no listed subtitled time says `No subtitled date yet`.
+- If notifications are turned off, "My shows" says so and links to the phone's settings.
+- If the server can't be reached, a screen says so and offers a retry.
+
+## Acceptance criteria
+
+- **AC-1:** Given a valid Expo push token, when `POST /devices` runs, then it returns 201 with a device key and the database holds the key's hash, not the key. A malformed token gives 400 and stores nothing. — `packages/server/test/devices.test.ts`
+- **AC-2:** Given a registered device, when `POST /test-push` runs with its key, then exactly one message goes to that device's push token and the response is 202. A missing or unknown key gives 401 on every route that needs one, and sends nothing. — `packages/server/test/test-push.test.ts`
+- **AC-3:** Given the app's registration code with a fake server, when it runs twice, then it registers once and reuses the stored key. When notification permission is denied, it registers nothing and reports `denied`. — `packages/app/test/registration.test.ts`
+- **AC-4 (live procedure):** Given the deployed server and the app on a real phone, when a human taps "Send a test push", then the push arrives within one minute. Commands under Live procedures.
+- **AC-5:** Given a saved AnimeSchedule search response, when `GET /shows?q=frieren` runs, then each show has an id, a title (English, else the main title), an image and its streaming services. A one-letter query gives 400 and calls nothing. An AnimeSchedule error or timeout gives 503. The 31st search in a minute from one address gives 429 and calls nothing. — `packages/server/test/shows.test.ts`
+- **AC-6:** Given any AnimeSchedule call, when it succeeds or fails, then the token is sent only to `animeschedule.net` and is in no response or log line. — `packages/server/test/animeschedule.test.ts`
+- **AC-7:** Given the search screen's logic, when the person types quickly, then only the last query's results show. An empty result, a loading state and a server error each give their own state. — `packages/app/test/search.test.ts`
+- **AC-8:** Given the app's screens, when the test reads the shared footer, then it shows `Powered by AnimeSchedule.net` with a link to `https://animeschedule.net`, and both screens use it. — `packages/app/test/credit.test.ts`
+- **AC-9:** Given a registered device, when it follows a show twice and lists its follows, then the show is there once. After it unfollows twice, the list is empty and every response is 204. Another device's list is unchanged. — `packages/server/test/follows.test.ts`
+- **AC-10:** Given saved subtitled timetables for two weeks, when the refresh runs, then each entry's show, episode range, time and status are stored. A second run with a moved time, an entry moved to the other week and a removed entry leaves exactly the rows of the second response. A failed fetch leaves the stored rows as they were. — `packages/server/test/schedule.test.ts`
+- **AC-11:** Given a followed show with entries in the past and the future, when `GET /follows` runs, then `nextEpisode` is the earliest future entry that is not `delayed-air`. With none it is `null`. — `packages/server/test/follows.test.ts`
+- **AC-12:** Given a next episode in UTC and a phone in `America/Denver`, when "My shows" formats it, then the day and time are Denver's. A `null` gives `No subtitled date yet`. — `packages/app/test/my-shows.test.ts`
+- **AC-13:** Given the alert rule, when it gets an episode due now, one due in a minute, one 3 hours old, a `delayed-air` one, a `raw` one, one already alerted and one nobody follows, then only the first gives an alert. — `packages/server/test/alert-rule.test.ts`
+- **AC-14:** Given a due episode and a fresh timetable that moved it to next week, when the job runs, then nothing is sent. When the next minute's fetch fails, then still nothing is sent. When the job runs at the new time, then one push is sent. — `packages/server/test/alert-job.test.ts`
+- **AC-15:** Given a due episode and a failing AnimeSchedule, when the stored timetable is 30 minutes old, then the push is sent. When it is 90 minutes old, then nothing is sent and the next successful run within 2 hours sends it. — `packages/server/test/alert-job.test.ts`
+- **AC-16:** Given an entry for episodes 1 to 4, when it is due, then a follower gets one push with the show's title and the body `Episodes 1–4 are due now with subtitles`. An entry for episode 5 alone gives `Episode 5 is due now with subtitles`. — `packages/server/test/alert-job.test.ts`
+- **AC-17:** Given a due episode, when the job runs twice, then each follower gets one push. When Expo refuses the whole request on the first run, then the second run sends it once. When the first run times out, then the second run sends nothing. — `packages/server/test/alert-job.test.ts`
+- **AC-18:** Given 250 followers of one due episode, when the job runs, then it sends three requests of at most 100 messages each. When Expo refuses only the second, then the next run sends only those messages again. — `packages/server/test/push.test.ts`
+- **AC-19:** Given a push whose ticket or receipt says `DeviceNotRegistered`, when the job reads it, then that device and its follows are deleted. Receipts are read 15 minutes after sending. Any other error keeps the device and logs the error without the push token. — `packages/server/test/push.test.ts`
+- **AC-20 (live procedure):** Given a phone that follows a show with a subtitled episode due that day, when the listed time comes, then one push arrives within 3 minutes. Commands under Live procedures.
+- **AC-21:** Given one network address, when it sends 11 registrations in a minute, then the 11th gives 429 and stores nothing. Another address still gets 201. Two IPv6 addresses in one /64 share a limit; two in different /64s don't. The same holds for the 6th test push. — `packages/server/test/limits.test.ts`
+- **AC-22:** Given a registered app, when its push token changed since the last start, then it sends the new one once and keeps its key and follows. When any request gives 401, then it registers again once and shows `Your list was reset. Follow your shows again.` — `packages/app/test/registration.test.ts`, `packages/server/test/devices.test.ts`
+- **AC-23:** Given a device with follows, when its push token is registered again, then the old key gives 401, the old follows are gone and the new key's list is empty. When `PUT /devices/me` sends a token another device holds, then that device's key gives 401. A malformed token there gives 400 and changes nothing. — `packages/server/test/devices.test.ts`
+- **AC-24:** Given a show a search returned, when a device follows it while AnimeSchedule is down, then the response is 204 and `GET /follows` has its title and image. A show the server doesn't know gives 404 and stores nothing. — `packages/server/test/follows.test.ts`
+- **AC-25:** Given "My shows", when notifications are off, then it says so and links to the phone's settings. When the server can't be reached, then it says so and offers a retry that loads the list again. — `packages/app/test/my-shows.test.ts`
+
+### Live procedures
+
+AC-4, once per setup. A human runs these, because agents don't deploy. `wrangler` and `eas-cli` are exact-version dev dependencies of their packages:
+
+```sh
+cd packages/server
+pnpm exec wrangler login
+pnpm exec wrangler d1 create anime-notify # copy the printed id into wrangler.jsonc
+pnpm exec wrangler d1 migrations apply anime-notify --remote
+pnpm exec wrangler deploy
+curl https://<worker-url>/health # expected: {"ok":true}
+cd ../app
+pnpm exec eas build --profile development --platform android # install the build on the phone
+pnpm exec expo start --dev-client # open the app from the QR code, then tap "Send a test push"
+```
+
+Expected: a push titled `anime-notify` arrives within one minute.
+
+AC-20, after the last slice. The secret is first needed for search (slice 3):
+
+```sh
+cd packages/server
+pnpm exec wrangler secret put ANIMESCHEDULE_TOKEN # paste the token at the prompt
+pnpm exec wrangler d1 migrations apply anime-notify --remote
+pnpm exec wrangler deploy
+pnpm exec wrangler tail # keep it open around the listed time
+```
+
+Expected: one push with the show's title within 3 minutes of the time in "My shows", and one `alert sent` line in the log.
+
+## Slices
+
+| #   | ACs                               | What ships                                                                                                                                                                                         | Est. core lines |
+| --- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-2, AC-4, AC-21           | Walking skeleton: a minimal app registers a phone, and the server stores it and sends it a test push. It touches both new packages because the push path is the riskiest part and needs both ends. | 400             |
+| 2   | AC-3, AC-22, AC-23                | Registration that holds up: denied permission, a changed push token, a lost key, a reinstall.                                                                                                      | 250             |
+| 3   | AC-5, AC-6, AC-7, AC-8            | Show search, from AnimeSchedule to the search screen, with the credit.                                                                                                                             | 350             |
+| 4   | AC-9, AC-24, AC-25                | Following shows, and the "My shows" screen.                                                                                                                                                        | 300             |
+| 5   | AC-10, AC-11, AC-12               | The next subtitled episode of each followed show, from the stored schedule.                                                                                                                        | 300             |
+| 6   | AC-13, AC-14, AC-15, AC-16, AC-17 | Episode alerts: the alert rule and the job that runs it every minute.                                                                                                                              | 350             |
+| 7   | AC-18, AC-19, AC-20               | Alerts for many people: batches, and removal of phones that uninstalled the app.                                                                                                                   | 200             |
+
+Slice 1 has no headroom: two package scaffolds are in it. The planner measures it first. If it goes over the target, its PR says why; over the cap, it stops and asks.
+
+## Open questions
+
+Each has a default answer that applies if nobody answers.
+
+- **Where does the server run?** → default: A.
+
+  | Option                                          | Basis    | Evidence                                                                                                                                                       | Source                                                                                                                            |
+  | ----------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+  | **A. Cloudflare Workers with D1 (recommended)** | practice | A job can run every minute. The free plan has 100,000 requests a day, but only 10 ms of CPU and 50 outside requests per run, so growth may need the paid plan. | https://developers.cloudflare.com/workers/platform/limits/ https://developers.cloudflare.com/workers/configuration/cron-triggers/ |
+  | B. Your own VM                                  | judgment | No platform limits, but alerts stop when the VM or its connection does, and you maintain it.                                                                   |                                                                                                                                   |
+
+- **Which phone does the first version run on?** → default: A.
+
+  | Option                       | Basis    | Evidence                                                                                                        | Source                                                             |
+  | ---------------------------- | -------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+  | **A. Android (recommended)** | practice | Push needs a Firebase setup. The guide asks for a paid developer account only for iPhone.                       | https://docs.expo.dev/push-notifications/push-notifications-setup/ |
+  | B. iPhone                    | practice | Push needs a paid Apple Developer account from the first test. The right choice if your own phone is an iPhone. | https://docs.expo.dev/push-notifications/push-notifications-setup/ |
+
+- **What is the app built with?** → default: A.
+
+  | Option                                         | Basis    | Evidence                                                                                                         | Source                                                          |
+  | ---------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+  | **A. Expo and its push service (recommended)** | practice | One TypeScript codebase and one push API for both platforms. Remote push needs a development build, not Expo Go. | https://docs.expo.dev/push-notifications/sending-notifications/ |
+  | B. Separate Android and iPhone apps            | judgment | Two codebases and two push services to build and keep in step.                                                   |                                                                 |
+
+- **Do people need an account?** → default: A.
+
+  | Option                                     | Basis    | Evidence                                                                                                      | Source |
+  | ------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------- | ------ |
+  | **A. No, one key per phone (recommended)** | judgment | Less to build and no personal data beyond a push token. A new phone or a reinstall starts with an empty list. |        |
+  | B. Email or social sign-in                 | judgment | The list follows the person to a new phone, but it adds sign-in screens and personal data to protect.         |        |
+
+- **When is the alert sent?** → default: A.
+
+  | Option                                  | Basis    | Evidence                                                                                            | Source |
+  | --------------------------------------- | -------- | --------------------------------------------------------------------------------------------------- | ------ |
+  | **A. At the listed time (recommended)** | judgment | Fastest. How often episodes appear late is not measured, so the push says `due now`, not `out now`. |        |
+  | B. 10 minutes after the listed time     | judgment | Fewer alerts before the episode is up, but every alert is later.                                    |        |
+
+## Decisions
+
+Product-owner decisions, dated.
+
+- 2026-12-26: the app is for public release, is free and makes no money.
+- 2026-12-26: "out" means the subtitled episode is due on streaming. Alerts are phone pushes. People pick shows in the app.
+- 2026-12-26: the first draft was approved with every default: Cloudflare Workers with D1, Expo and its push service, no accounts, and alerts at the listed time. Android is the first phone. Its review then added request limits, recovery of a phone's registration, and seven slices instead of five; Sam approved those changes the same day.
+
+## Dependencies
+
+- `template-setup` slices 1 and 2 merge before slice 1 starts, because both change `AGENTS.md`.
+- AnimeSchedule's API and terms: <https://animeschedule.net/api/v3/documentation>, <https://animeschedule.net/api-terms-of-use>. Limit: 120 requests a minute per app.
+- Human steps before slice 1's live procedure: a Cloudflare account, an Expo account, and a Firebase project whose key is added to Expo. Slice 1 adds them to `docs/setup.md`.
+- Unit tests run the real migrations and queries on an in-process SQLite database, because D1 is SQLite. The planner picks the library.
+- What the fall 2026 timetable (weeks 39 to 53, read from the API on 2026-12-26) showed: subtitled entries exist for 82 of 160 airing shows, 13 shows had a delay marked from early November on, and 4 premieres covered several episodes in one entry.
+
+## Live procedure results
+
+None yet.
