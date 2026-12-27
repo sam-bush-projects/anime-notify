@@ -1,0 +1,58 @@
+import type { D1Database } from "@cloudflare/workers-types";
+import { isPushToken } from "./device-key.js";
+import { type Device, findDevice, register } from "./devices.js";
+import { type Send, sendPush } from "./push.js";
+
+export type Env = { DB: D1Database };
+
+/** Every route that needs a device key. The router checks it before the handler runs. */
+export const KEYED_ROUTES = [{ method: "POST", path: "/test-push" }] as const;
+
+type Context = { request: Request; env: Env; send: Send };
+type KeyedRoute =
+  `${(typeof KEYED_ROUTES)[number]["method"]} ${(typeof KEYED_ROUTES)[number]["path"]}`;
+
+const openRoutes: Record<string, (context: Context) => Response | Promise<Response>> = {
+  "GET /health": () => Response.json({ ok: true }),
+  "POST /devices": postDevices,
+};
+
+const keyedRoutes: Record<KeyedRoute, (context: Context, device: Device) => Promise<Response>> = {
+  "POST /test-push": postTestPush,
+};
+
+const empty = (status: number) => new Response(null, { status });
+
+async function postDevices({ request, env }: Context): Promise<Response> {
+  let body: unknown;
+  try {
+    body = JSON.parse((await request.text()) || "{}");
+  } catch {
+    return empty(400);
+  }
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return empty(400);
+  const pushToken = (body as { pushToken?: unknown }).pushToken ?? null;
+  if (pushToken !== null && !isPushToken(pushToken)) return empty(400);
+  return Response.json({ deviceKey: await register(env.DB, pushToken) }, { status: 201 });
+}
+
+async function postTestPush({ send }: Context, device: Device): Promise<Response> {
+  if (device.pushToken === null) return empty(409);
+  const message = { to: device.pushToken, title: "anime-notify", body: "Test push: alerts work." };
+  return empty((await sendPush(send, [message])) ? 202 : 502);
+}
+
+export async function handle(request: Request, env: Env, send: Send): Promise<Response> {
+  const route = `${request.method} ${new URL(request.url).pathname}`;
+  const context = { request, env, send };
+  if (KEYED_ROUTES.some(({ method, path }) => route === `${method} ${path}`)) {
+    const key = /^Bearer (\S+)$/.exec(request.headers.get("Authorization") ?? "")?.[1];
+    const device = key ? await findDevice(env.DB, key) : null;
+    return device ? keyedRoutes[route as KeyedRoute](context, device) : empty(401);
+  }
+  return Object.hasOwn(openRoutes, route) ? openRoutes[route]!(context) : empty(404);
+}
+
+export default {
+  fetch: (request: Request, env: Env) => handle(request, env, (url, init) => fetch(url, init)),
+};

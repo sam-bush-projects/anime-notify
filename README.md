@@ -2,7 +2,7 @@
 
 A phone app that tells you when a new anime episode is out. You pick shows in the app, and it sends a push notification when the subtitled episode is due on streaming.
 
-Status: no product code yet. This repository holds the development harness, copied from [ai-bootstrap](https://github.com/sam-bush-projects/ai-bootstrap). The first version is specified in [`docs/specs/first-version.md`](docs/specs/first-version.md).
+Status: the first slice of the server exists; it is not deployed. The development harness is copied from [ai-bootstrap](https://github.com/sam-bush-projects/ai-bootstrap). The first version is specified in [`docs/specs/first-version.md`](docs/specs/first-version.md).
 
 - Start here: [`AGENTS.md`](AGENTS.md)
 - Specs: [`docs/specs/`](docs/specs/README.md)
