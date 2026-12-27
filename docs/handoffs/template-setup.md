@@ -23,17 +23,17 @@ Points for slice 2:
 
 ## Slices
 
-| #   | State     | Branch                 | PR  |
-| --- | --------- | ---------------------- | --- |
-| 1   | merged    | template-setup-slice-1 | #4  |
-| 2   | in review | bootstrap-setup        | #1  |
+| #   | State  | Branch                 | PR  |
+| --- | ------ | ---------------------- | --- |
+| 1   | merged | template-setup-slice-1 | #4  |
+| 2   | merged | bootstrap-setup        | #1  |
 
 ## Next session
 
-Start line: `Run AC-5 of docs/specs/template-setup.md`, after PR #1 merges, from latest main.
+Start line: none. The spec is implemented.
 
-Now: branch bootstrap-setup, `main` merged in, slice 2 built, last `pnpm check` passed, next action merge PR #1.
+Now: nothing left. AC-5 passed on 2026-12-27; the result is in the spec.
 
-Read: the spec, this file, `docs/setup.md`.
+Read: nothing.
 
-Lessons: start Claude Code inside the repo. Started from a parent folder, it does not load the repo's agents. Record AC-5's result in the spec, `docs/setup.md` and the spec index, and mark the spec `implemented`.
+Lessons: start Claude Code inside the repo. Started from a parent folder, it does not load the repo's agents.
