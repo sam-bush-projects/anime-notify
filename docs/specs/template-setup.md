@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 evidence-date: 2026-12-26 # the day the sources were read
@@ -66,6 +66,7 @@ None open.
 - 2026-12-26: this repo gets an issue for each new template change, like `travel-map`. The ledger goes in its own PR, and Sam creates the `template-sync` label.
 - 2026-12-27: Sam approved changing AC-5 from `4 ok` to `5 ok`. The merge queue is on, so the script also checks that auto-merge is allowed.
 - 2026-12-27: coding sessions run in claude.ai project threads. This replaces the 2026-12-26 decision to also use the `claude` VM: VM work stalled on permission prompts and sign-outs.
+- 2026-12-27: Sam chose to have the agent run AC-5 after PR #1 merged, on the decision card that asked to queue it. The command only reads, and its output doesn't depend on who runs it.
 
 ## Dependencies
 
@@ -73,4 +74,4 @@ None.
 
 ## Live procedure results
 
-- AC-5: pending after merge.
+- AC-5, 2026-12-27: pass. In a cloud project thread with `gh` signed in, after [#1](https://github.com/sam-bush-projects/anime-notify/pull/1) merged (main at `437b355`), `pnpm setup:check --no-template` ended with `setup-check: 5 ok, 0 fail, 11 info` and exit 0. The agent ran it, as Sam chose (Decisions).

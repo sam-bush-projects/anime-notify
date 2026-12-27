@@ -110,4 +110,4 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | retro-collect-accuracy | AC-5        | `pnpm retro:collect --since 2026-12-13` after merge, `gh` signed in               | done in the template 2026-12-26                                     |
 | commit-conventions     | AC-7        | The Require `pr-title` row (above), then a draft PR with a bad title, after merge | pending                                                             |
 | usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge. `check` is red at 1: restore it    | pending                                                             |
-| template-setup         | AC-5        | `pnpm setup:check --no-template` where `gh` is signed in, after merge             | pending                                                             |
+| template-setup         | AC-5        | `pnpm setup:check --no-template` where `gh` is signed in, after merge             | done 2026-12-27: 5 ok, 0 fail, exit 0                               |
