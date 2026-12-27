@@ -42,7 +42,7 @@ evidence-date: 2026-12-26 # the day the sources were read
 - **AC-2:** Given `README.md` and `AGENTS.md`, when the test reads them, then the README's H1 is `anime-notify`, the Product section of `AGENTS.md` starts with `anime-notify` in backticks, neither file contains `template repository` or `bootstrap.md`, `bootstrap.md` does not exist, and the README section "Work on it" names `.github/security-paths.txt`. — `template-setup.test.ts`
 - **AC-3:** Given the Repository settings table in `docs/setup.md`, when the test reads every `repos/<owner>/<name>` in it, then each is `sam-bush-projects/anime-notify` or a placeholder, and no row marks the repo as a template. Another repo's name fails naming the row. — `template-setup.test.ts`
 - **AC-4:** Given `AGENTS.md`, `docs/setup.md` and `.claude/skills/retro/SKILL.md`, when the test reads them, then each names `--no-template` with `pnpm setup:check`. — `template-setup.test.ts`
-- **AC-5 (live procedure):** Given the ruleset, secret scanning, push protection and `retro` label are set, when a human runs `pnpm setup:check --no-template` where `gh` is signed in, after merge, then the last line starts `setup-check: 4 ok, 0 fail` and it exits 0. Results recorded below.
+- **AC-5 (live procedure):** Given the ruleset, secret scanning, push protection and `retro` label are set, the merge queue is on and auto-merge is allowed, when a human runs `pnpm setup:check --no-template` where `gh` is signed in, after merge, then the last line starts `setup-check: 5 ok, 0 fail` and it exits 0. Results recorded below.
 
 ## Slices
 
@@ -64,6 +64,8 @@ None open.
 - 2026-12-26: write this spec before the setup change goes in.
 - 2026-12-26: Sam approved this spec, to reach `main` in three PRs: this spec, slice 1, then PR #1 as slice 2. Once slice 1 merges and PR #1 merges `main`, only slice 2 is left in PR #1. Putting everything in PR #1 was the other option; it needed exceptions to the 600-line cap and to the one-slice and one-spec rules.
 - 2026-12-26: this repo gets an issue for each new template change, like `travel-map`. The ledger goes in its own PR, and Sam creates the `template-sync` label.
+- 2026-12-27: Sam approved changing AC-5 from `4 ok` to `5 ok`. The merge queue is on, so the script also checks that auto-merge is allowed.
+- 2026-12-27: coding sessions run in claude.ai project threads. This replaces the 2026-12-26 decision to also use the `claude` VM: VM work stalled on permission prompts and sign-outs.
 
 ## Dependencies
 
