@@ -1,9 +1,10 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { isPushToken } from "./device-key.js";
 import { type Device, findDevice, register } from "./devices.js";
+import { isOverLimit, type Limiters } from "./limits.js";
 import { type Send, sendPush } from "./push.js";
 
-export type Env = { DB: D1Database };
+export type Env = { DB: D1Database } & Limiters;
 
 /** Every route that needs a device key. The router checks it before the handler runs. */
 export const KEYED_ROUTES = [{ method: "POST", path: "/test-push" }] as const;
@@ -23,10 +24,32 @@ const keyedRoutes: Record<KeyedRoute, (context: Context, device: Device) => Prom
 
 const empty = (status: number) => new Response(null, { status });
 
+const MAX_BODY_BYTES = 1024;
+
+/** The body as text, or null when it is over the cap. Stops reading at the cap. */
+async function readBody(request: Request): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    bytes += chunk.value.byteLength;
+    if (bytes > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(chunk.value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 async function postDevices({ request, env }: Context): Promise<Response> {
   let body: unknown;
   try {
-    body = JSON.parse((await request.text()) || "{}");
+    const text = await readBody(request);
+    if (text === null) return empty(400);
+    body = JSON.parse(text || "{}");
   } catch {
     return empty(400);
   }
@@ -44,6 +67,8 @@ async function postTestPush({ send }: Context, device: Device): Promise<Response
 
 export async function handle(request: Request, env: Env, send: Send): Promise<Response> {
   const route = `${request.method} ${new URL(request.url).pathname}`;
+  // Before the key check and the database, so a refused request costs neither.
+  if (await isOverLimit(env, route, request)) return empty(429);
   const context = { request, env, send };
   if (KEYED_ROUTES.some(({ method, path }) => route === `${method} ${path}`)) {
     const key = /^Bearer (\S+)$/.exec(request.headers.get("Authorization") ?? "")?.[1];

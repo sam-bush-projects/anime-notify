@@ -1,6 +1,6 @@
 # packages/server
 
-The HTTP API: a Cloudflare Worker with a D1 database. It registers phones and sends a test push through Expo.
+The HTTP API: a Cloudflare Worker with a D1 database. It registers phones, sends a test push through Expo and limits requests per address.
 
 ## Commands
 
@@ -18,17 +18,19 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 | `src/index.ts`      | Worker entry: `handle()`, the routes, `KEYED_ROUTES` (one key check).   |
 | `src/device-key.ts` | Device key, its hash, the Expo push token check.                        |
 | `src/devices.ts`    | `register()`, `findDevice()`.                                           |
+| `src/limits.ts`     | `isOverLimit()`: one limiter per request, by route and address.         |
 | `src/push.ts`       | `Send`, `sendPush()`: one Expo request for an array of messages.        |
 | `migrations/`       | D1 schema, applied in name order.                                       |
-| `test/helpers.ts`   | D1 faked on `node:sqlite` from the real migrations; a recording `send`. |
+| `test/helpers.ts`   | Fake D1 (real migrations) and limiters (`wrangler.jsonc`); fake `send`. |
 
 ## Specs
 
 - `docs/specs/first-version.md`, slice 1 → `test/devices.test.ts` (AC-1), `test/test-push.test.ts` (AC-2)
+- `docs/specs/first-version.md`, slice 2 → `test/limits.test.ts` (AC-21, AC-26)
 
 ## Gotchas
 
-- Not deployed before slice 2 merges: the routes have no request limits yet.
+- Every request counts against one limit, before the key check. A route with its own limit goes in `src/limits.ts`, its number in `wrangler.jsonc`. Cloudflare counts per location, approximately.
 - A new route that needs a key goes in `KEYED_ROUTES`, which AC-2's test walks.
 - Import types from `@cloudflare/workers-types` by name. No `Buffer`, `process` or `node:` in `src/`.
 - Call Expo only through `sendPush()`. Never log Expo's message or a push token.

@@ -4,6 +4,14 @@ import { setup } from "./helpers.js";
 
 const TOKEN = "ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]";
 
+/** Valid JSON with a valid token, padded to exactly `bytes` bytes. */
+function bodyOf(bytes: number, fill = "a") {
+  const json = (padding: string) => JSON.stringify({ pushToken: TOKEN, padding });
+  const room = bytes - Buffer.byteLength(json(""));
+  const size = Buffer.byteLength(fill);
+  return json(fill.repeat(Math.floor(room / size)) + "a".repeat(room % size));
+}
+
 describe("first-version", () => {
   it("AC-1: a valid token gives 201 and a key, and only the key's hash is stored", async () => {
     const { register, devices } = setup();
@@ -40,5 +48,39 @@ describe("first-version", () => {
     const { call, devices } = setup();
     expect((await call("POST", "/devices", { body })).status).toBe(400);
     expect(devices()).toEqual([]);
+  });
+
+  it.each([
+    ["of 1,025 bytes", bodyOf(1025)],
+    ["of 100,000 bytes", bodyOf(100_000)],
+    ["over 1,024 bytes in under 1,024 characters", bodyOf(1025, "é")],
+  ])("AC-1: a valid body %s gives 400 and stores nothing", async (_name, body) => {
+    const { call, devices } = setup();
+    expect((await call("POST", "/devices", { body })).status).toBe(400);
+    expect(devices()).toEqual([]);
+  });
+
+  it("AC-1: a streamed body is read no further than the cap", async () => {
+    const { call, devices } = setup();
+    const bytes = new TextEncoder().encode(bodyOf(64 * 1024));
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent >= bytes.length) return controller.close();
+        controller.enqueue(bytes.slice(sent, (sent += 512)));
+      },
+    });
+    expect((await call("POST", "/devices", { body })).status).toBe(400);
+    expect(devices()).toEqual([]);
+    expect(sent).toBeLessThan(4 * 1024);
+  });
+
+  it.each([
+    ["a normal token", JSON.stringify({ pushToken: TOKEN })],
+    ["a body of exactly 1,024 bytes", bodyOf(1024)],
+  ])("AC-1: %s still gives 201 and stores the token", async (_name, body) => {
+    const { call, devices } = setup();
+    expect((await call("POST", "/devices", { body })).status).toBe(201);
+    expect(devices()).toMatchObject([{ push_token: TOKEN }]);
   });
 });
