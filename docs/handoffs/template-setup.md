@@ -15,25 +15,25 @@ All tests go in `packages/harness/test/template-setup.test.ts`, `describe("templ
 
 Points for slice 2:
 
-- `AGENTS.md` is 27 bytes under its 18,000-byte cap.
+- `AGENTS.md` is close to its 18,000-byte cap.
 - Two existing tests change target, not strength: `pr-loop.test.ts` (ruleset command) and `review-verdicts.test.ts` AC-4 (README section "Work on it").
 - `docs/setup.md`: keep the rows and line starts other tests pin (`setup-check.test.ts`, `pr-title-workflow.test.ts`).
 - Index row: `approved (AC-5 pending after merge)`. Add the AC-5 row to `docs/setup.md`.
-- AC-5 expects `4 ok`. With the merge queue on and auto-merge allowed, the script may print `5 ok`: check this before the live run.
+- AC-5 first expected `4 ok`. With the merge queue on and auto-merge allowed, the script prints `5 ok`; Sam approved the change on 2026-12-27.
 
 ## Slices
 
-| #   | State       | Branch                 | PR  |
-| --- | ----------- | ---------------------- | --- |
-| 1   | in review   | template-setup-slice-1 |     |
-| 2   | not started | bootstrap-setup        | #1  |
+| #   | State     | Branch                 | PR  |
+| --- | --------- | ---------------------- | --- |
+| 1   | merged    | template-setup-slice-1 | #4  |
+| 2   | in review | bootstrap-setup        | #1  |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/template-setup.md`, in a new session from latest main.
+Start line: `Run AC-5 of docs/specs/template-setup.md`, after PR #1 merges, from latest main.
 
-Now: branch template-setup-slice-1, uncommitted none once the slice commit is in, last `pnpm check` passed, next action merge slice 1, then merge `main` into `bootstrap-setup`.
+Now: branch bootstrap-setup, `main` merged in, slice 2 built, last `pnpm check` passed, next action merge PR #1.
 
-Read: the spec, this file, PR #1.
+Read: the spec, this file, `docs/setup.md`.
 
-Lessons: start Claude Code inside the repo. Started from a parent folder, it does not load the repo's agents.
+Lessons: start Claude Code inside the repo. Started from a parent folder, it does not load the repo's agents. Record AC-5's result in the spec, `docs/setup.md` and the spec index, and mark the spec `implemented`.

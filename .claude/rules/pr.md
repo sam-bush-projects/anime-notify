@@ -39,13 +39,13 @@ Repository settings:
 
 - **CODEOWNERS:** `.github/CODEOWNERS` requests the maintainer's review. Requested, not required.
 - **Ruleset:** `docs/github/ruleset-main.json` blocks deletion and force-push on `main`, requires a PR and requires `check` and `pr-title` to pass on an up-to-date branch. The maintainer applies it once, by hand, with the command in `docs/setup.md`; agents never do.
-- Every repository setting (ruleset, secret scanning, secrets, labels, workflow state, template flag) is a human step. Give the exact command and keep its row in `docs/setup.md` current. Apply the ruleset from the file, not the GitHub UI; to replace a UI-made one, `PUT` the file to `rulesets/<id>` (not while the queue is on: `docs/setup.md`, Merge queue notes).
+- Every repository setting (ruleset, secret scanning, secrets, labels, workflow state) is a human step. Give the exact command and keep its row in `docs/setup.md` current. Apply the ruleset from the file, not the GitHub UI; to replace a UI-made one, `PUT` the file to `rulesets/<id>` (not while a queue rule is inside that ruleset: `docs/setup.md`, Merge queue notes).
 - A PR that adds or removes a language lists the CodeQL default-setup change under Risks, if code scanning is on: it is a repository setting, so a human makes it.
 - This repo was copied from `sam-bush-projects/ai-bootstrap` on 2026-12-26; its setup steps are in `docs/setup.md`.
 
 Merge queue:
 
-- Off until the maintainer turns it on (`docs/setup.md`). An agent queues a PR only with `pnpm pr:queue <n>` (`scripts/pr-queue.mjs`), its own PR once every check is green, any other only when the human asked for that PR (`open-pr` step 13, which also lists what stops it).
-- The maintainer turns it on with `docs/github/ruleset-merge-queue.json` and allows auto-merge, which `pnpm pr:queue` needs (see `docs/setup.md`); only org-owned repos can use it.
+- On, as its own `merge-queue` ruleset (`docs/setup.md`, Merge queue notes). An agent queues a PR only with `pnpm pr:queue <n>` (`scripts/pr-queue.mjs`), its own PR once every check is green, any other only when the human asked for that PR (`open-pr` step 13, which also lists what stops it).
+- The live queue differs from `docs/github/ruleset-merge-queue.json` (see the notes), and only org-owned repos can use one. `pnpm pr:queue` also needs auto-merge allowed, which it is.
 - The queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. `ci.yml` and `pr-title.yml` have the trigger; for any other required workflow, merge the trigger in its own PR before the check is required.
 - Queue a stacked PR only after its base has merged and GitHub has retargeted it to `main`.

@@ -2,7 +2,7 @@
 
 A phone app that tells you when a new anime episode is out. You pick shows in the app, and it sends a push notification when the subtitled episode is due on streaming.
 
-Status: no product code yet. This repository holds the development harness, copied from [ai-bootstrap](https://github.com/sam-bush-projects/ai-bootstrap).
+Status: no product code yet. This repository holds the development harness, copied from [ai-bootstrap](https://github.com/sam-bush-projects/ai-bootstrap). The first version is specified in [`docs/specs/first-version.md`](docs/specs/first-version.md).
 
 - Start here: [`AGENTS.md`](AGENTS.md)
 - Specs: [`docs/specs/`](docs/specs/README.md)
@@ -19,4 +19,4 @@ Status: no product code yet. This repository holds the development harness, copi
 
 ## Keep it improving
 
-Every Monday `retro.yml` opens a `Retro: week of <date>` issue. Run the `retro` skill on it. Lessons that apply to any repo go into the prompt as well as this repo's rules.
+Every Monday `retro.yml` opens a `Retro: week of <date>` issue. Run the `retro` skill on it. Lessons that apply to any repo go into [`docs/harness-bootstrap-prompt.md`](docs/harness-bootstrap-prompt.md) as well as this repo's rules.

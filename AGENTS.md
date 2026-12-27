@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** no product code yet, only the harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`; status per layer: `docs/specs/README.md`. **Planned:** the product, one approved spec at a time. Not decided yet: the app framework, the server and the source of episode times.
+- **Exists:** no product code yet, only the harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`; status per layer: `docs/specs/README.md`. **Planned:** the product, one approved spec at a time, first `docs/specs/first-version.md` (Expo app, Cloudflare server, AnimeSchedule times).
 
 ## Commands
 
@@ -32,9 +32,9 @@ pnpm pr:queue <n>  # queue: your own green PR; others when asked
 
 - `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it. `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
 - `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan and the owner's harness decisions.
-- `docs/harness-bootstrap-prompt.md`: the prompt the harness was built from. `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
+- `docs/harness-bootstrap-prompt.md`: the harness prompt; retros update it. `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
 - `packages/*` join `pnpm check` with no root config change. `harness` checks the harness config; `test-utils` is shared.
-- PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`. Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger, only in copies).
+- PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`. Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger).
 
 ## Dependency rules
 
