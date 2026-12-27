@@ -30,6 +30,11 @@ scripts/**
 # Outbound fetches
 **/fetch/**
 
+# Server
+packages/server/src/**
+packages/server/migrations/**
+packages/server/wrangler.jsonc
+
 # Deploy
 **/deploy/**
 **/k8s/**

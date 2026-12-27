@@ -4,3 +4,5 @@ packages:
 # simple-git-hooks installs the hook through the root `prepare` script instead.
 ignoredBuiltDependencies:
   - simple-git-hooks
+  - esbuild # these two run from their optional platform packages
+  - workerd

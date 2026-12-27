@@ -1,0 +1,21 @@
+import type { D1Database } from "@cloudflare/workers-types";
+import { hashKey, newDeviceKey } from "./device-key.js";
+
+export type Device = { keyHash: string; pushToken: string | null };
+
+/** Stores a new device and returns its key. A stored push token replaces its old row. */
+export async function register(db: D1Database, pushToken: string | null): Promise<string> {
+  const key = newDeviceKey();
+  await db
+    .prepare("INSERT OR REPLACE INTO devices (key_hash, push_token) VALUES (?, ?)")
+    .bind(await hashKey(key), pushToken)
+    .run();
+  return key;
+}
+
+export async function findDevice(db: D1Database, key: string): Promise<Device | null> {
+  return db
+    .prepare("SELECT key_hash AS keyHash, push_token AS pushToken FROM devices WHERE key_hash = ?")
+    .bind(await hashKey(key))
+    .first<Device>();
+}
