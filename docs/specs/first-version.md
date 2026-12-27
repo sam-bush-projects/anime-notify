@@ -138,7 +138,7 @@ EXPO_PUBLIC_API_URL=https://<worker-url> pnpm exec expo start --dev-client # ope
 
 Expected: a push titled `anime-notify` arrives within one minute.
 
-AC-20, after the last slice. The secret is first needed for search (slice 3):
+AC-20, after the last slice. The secret is first needed for search (slice 5):
 
 ```sh
 cd packages/server
@@ -152,17 +152,24 @@ Expected: one push with the show's title within 3 minutes of the time in "My sho
 
 ## Slices
 
-| #   | ACs                               | What ships                                                                                                                                                                                                                                            | Est. core lines |
-| --- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2, AC-4, AC-21, AC-26    | Walking skeleton: a minimal app registers a phone, and the server stores it and sends it a test push, with request limits because the routes are public. It touches both new packages because the push path is the riskiest part and needs both ends. | 400             |
-| 2   | AC-3, AC-22, AC-23                | Registration that holds up: denied permission, a changed push token, a lost key, a reinstall.                                                                                                                                                         | 300             |
-| 3   | AC-5, AC-6, AC-7, AC-8, AC-27     | Show search, from AnimeSchedule to the search screen, with the credit.                                                                                                                                                                                | 390             |
-| 4   | AC-9, AC-24, AC-25                | Following shows, and the "My shows" screen.                                                                                                                                                                                                           | 300             |
-| 5   | AC-10, AC-11, AC-12, AC-28, AC-29 | The next subtitled episode of each followed show, from the stored schedule.                                                                                                                                                                           | 380             |
-| 6   | AC-13, AC-14, AC-15, AC-16, AC-17 | Episode alerts: the alert rule and the job that runs it every minute.                                                                                                                                                                                 | 350             |
-| 7   | AC-18, AC-19, AC-20               | Alerts for many people: batches, and removal of phones that uninstalled the app.                                                                                                                                                                      | 200             |
+| #   | ACs                               | What ships                                                                                                                                                                       | Est. core lines |
+| --- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-2                        | Walking skeleton: the server registers a phone, stores it and sends it a test push through Expo. Server only, and not deployed yet: the phone end is slice 3.                    | 400             |
+| 2   | AC-21, AC-26                      | Request limits on the routes from slice 1 and on every other request, before the first public deploy.                                                                            | 150             |
+| 3   | AC-4                              | A minimal app that registers the phone and has the "Send a test push" button, with a unit test of its two server calls. The first deploy, on a real phone, proves the push path. | 350             |
+| 4   | AC-3, AC-22, AC-23                | Registration that holds up: denied permission, a changed push token, a lost key, a reinstall.                                                                                    | 300             |
+| 5   | AC-5, AC-6, AC-7, AC-8, AC-27     | Show search, from AnimeSchedule to the search screen, with the credit.                                                                                                           | 390             |
+| 6   | AC-9, AC-24, AC-25                | Following shows, and the "My shows" screen.                                                                                                                                      | 300             |
+| 7   | AC-10, AC-11, AC-12, AC-28, AC-29 | The next subtitled episode of each followed show, from the stored schedule.                                                                                                      | 380             |
+| 8   | AC-13, AC-14, AC-15, AC-16, AC-17 | Episode alerts: the alert rule and the job that runs it every minute.                                                                                                            | 350             |
+| 9   | AC-18, AC-19, AC-20               | Alerts for many people: batches, and removal of phones that uninstalled the app.                                                                                                 | 200             |
 
-Slice 1 has no headroom: two package scaffolds are in it. The planner measures it first. If it goes over the target, its PR says why; over the cap, it stops and asks.
+The first three slices were one. The planner estimated it at about 860 core lines, against a cap of 600. The split makes two exceptions to the usual rules:
+
+- **Slice 1 is server only.** The push path is first proven on a real phone after slice 3.
+- **Slice 1 merges its routes without request limits.** Nobody can reach them, because the server is not deployed before slice 2 has merged. Slice 3's setup steps are the first deploy.
+
+Slice 1 has no headroom. If it goes over the target, its PR says why; over the cap, it stops and asks.
 
 ## Open questions
 
@@ -211,13 +218,14 @@ Product-owner decisions, dated.
 - 2026-12-26: "out" means the subtitled episode is due on streaming. Alerts are phone pushes. People pick shows in the app.
 - 2026-12-26: the first draft was approved with every default: Cloudflare Workers with D1, Expo and its push service, no accounts, and alerts at the listed time. Android is the first phone. Its review then added request limits, recovery of a phone's registration, and seven slices instead of five; Sam approved those changes the same day.
 - 2026-12-26: approved a change before slice 1: delay dates and the latest listing decide what is due, three weeks are stored, people without notifications can search and follow, and all searches share a cap of 60 calls a minute.
+- 2026-12-27: split slice 1 into three (server, request limits, app), with the two exceptions under Slices. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 
 ## Dependencies
 
 - `template-setup` slices 1 and 2 merge before slice 1 starts, because both change `AGENTS.md`.
 - AnimeSchedule's API and terms: <https://animeschedule.net/api/v3/documentation>, <https://animeschedule.net/api-terms-of-use>. Limit: 120 requests a minute per app.
-- Human step for slice 3: an AnimeSchedule API token, saved with the `wrangler secret put` command below AC-20. Slice 3 adds it to `docs/setup.md`.
-- Human steps before slice 1's live procedure: a Cloudflare account, an Expo account, and a Firebase project whose key is added to Expo. Slice 1 adds them to `docs/setup.md`.
+- Human step for slice 5: an AnimeSchedule API token, saved with the `wrangler secret put` command below AC-20. Slice 5 adds it to `docs/setup.md`.
+- Human steps before slice 3's live procedure: a Cloudflare account, an Expo account, and a Firebase project whose key is added to Expo. Slice 3 adds them to `docs/setup.md`.
 - Unit tests run the real migrations and queries on an in-process SQLite database, because D1 is SQLite. The planner picks the library.
 - What the fall 2026 timetable (weeks 39 to 53, read from the API on 2026-12-26) showed: subtitled entries exist for 82 of 160 airing shows, 13 shows had a delay marked from early November on, and 4 premieres covered several episodes in one entry.
 - The same timetable listed 9 episodes as `delayed-air` with a later date, and 8 more as `aired` inside their delay dates; every one of those 8 was listed again after the delay. Another 7 were listed in two weeks with no delay marked. Such a late change can still cause an early alert.
