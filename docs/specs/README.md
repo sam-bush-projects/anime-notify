@@ -72,6 +72,7 @@ Too small:
 | [cross-pr-conflicts](cross-pr-conflicts.md) | harness | root, harness | approved (AC-6, AC-8 pending after merge) |
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root, harness | implemented |
 | [fast-feedback](fast-feedback.md) | harness | root, harness | implemented |
+| [first-version](first-version.md) | product | server, app | approved |
 | [grill-me](grill-me.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [guardrails](guardrails.md) | harness | root, harness | approved (AC-9 step 8, AC-14 pending after merge; AC-14 passed before merge) |
 | [harness-foundation](harness-foundation.md) | harness | root | implemented |
@@ -90,6 +91,7 @@ Too small:
 | [skills](skills.md) | harness | root, harness | implemented |
 | [slice-sizing](slice-sizing.md) | harness | root, harness | implemented |
 | [subagents](subagents.md) | harness | root, harness | implemented |
+| [template-setup](template-setup.md) | harness | root, harness | approved |
 | [template-sync](template-sync.md) | harness | root, harness | approved (AC-8 pending after merge) |
 | [test-pyramid](test-pyramid.md) | harness | root, test-utils, harness | implemented |
 | [usage-handoff](usage-handoff.md) | harness | root, harness | approved |

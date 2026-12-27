@@ -66,6 +66,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/retro-collect-accuracy.md` → `test/retro-collect.test.ts` (script: `scripts/retro-collect.mjs`)
 - `docs/specs/setup-check.md` → `test/setup-check.test.ts` (script: `scripts/setup-check.mjs`)
 - `docs/specs/vertical-slices.md` → `test/vertical-slices.test.ts`, `test/slice-size.test.ts`, `test/golden-slice.test.ts` (checker: `src/specs.ts`; scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
+- `docs/specs/template-setup.md` → `test/template-setup.test.ts`
 - `docs/specs/slice-sizing.md` → `test/slice-size.test.ts`, `test/slice-sizing.test.ts` (scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
 - `docs/specs/template-sync.md` → `test/template-sync.test.ts`, `test/skills.test.ts` (script: `scripts/template-sync.mjs`; skill: `port-template`)
 - `docs/specs/session-per-slice.md` → `test/session-per-slice.test.ts` (checker: `src/handoffs.ts`; skills: `implement-spec`, `open-pr`)

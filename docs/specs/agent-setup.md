@@ -6,7 +6,7 @@ packages: [root, harness]
 
 # agent-setup: one public URL any coding agent can fetch to bootstrap an AI repo
 
-> Template-only. `bootstrap.md` and its checker live in `sam-bush-projects/ai-bootstrap`; this copy removed them on 2026-12-26.
+> Superseded by [template-setup](template-setup.md) on 2026-12-26. The checker is gone from this repo; `bootstrap.md` goes in slice 2. Both live on in `sam-bush-projects/ai-bootstrap`.
 
 ## Problem
 
