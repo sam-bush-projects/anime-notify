@@ -43,13 +43,14 @@ Risks: the fakes don't prove D1's own limits or that Expo delivers; AC-4 does. S
 
 Start line: `Build slice 2 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: branch first-version-slice-1, stacked on first-version-split (PR 8, which waits for Sam); no uncommitted files once the slice is committed, last `pnpm check` passed, next action merge PR 8, then slice 1.
+Now: branch first-version-slice-1, no uncommitted files, last `pnpm check` passed, next action merge the slice 1 PR, then plan slice 2.
 
 Read: the spec's Slices section, `packages/server/AGENTS.md`.
 
 Lessons:
 
 - Root `AGENTS.md` is at its size and line limits: shorten something before adding a line.
-- Slice 2: one limiter choice before the key check; IPv6 by /64; build the fake limiter from `wrangler.jsonc`, so a wrong number fails a test.
+- `POST /test-push` gives 502 when Expo fails. The spec's API table does not list it yet: propose it with slice 3, which shows the result.
+- Slice 2: also test `GET /health` and the 404 fallback, and cap the body size of `POST /devices`. One limiter choice before the key check; IPv6 by /64; build the fake limiter from `wrangler.jsonc`, so a wrong number fails a test.
 - Slice 3: name an `AC-4:` test in `packages/app/test/api.test.ts`; the app must set a notification handler, or a push that arrives while it is open shows nothing; Sam picks the Android app id; `docs/setup.md` says to deploy only after slices 1 to 3 merge.
 - Slice 4 needs seeded follows, because following ships in slice 6.
