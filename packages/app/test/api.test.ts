@@ -1,0 +1,64 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError, registerDevice, sendTestPush } from "../src/api";
+
+const base = "https://api.example.test";
+const answer = (status: number, body: unknown = {}) =>
+  vi.fn<typeof fetch>(async () => new Response(JSON.stringify(body), { status }));
+const calls = [
+  { name: "registerDevice", run: (f: typeof fetch) => registerDevice(base, "token", f) },
+  { name: "sendTestPush", run: (f: typeof fetch) => sendTestPush(base, "key", f) },
+];
+const expectApiError = async (call: Promise<unknown>, status?: number) => {
+  const error: unknown = await call.then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  expect(error).toBeInstanceOf(ApiError);
+  expect((error as ApiError).status).toBe(status);
+};
+
+describe("first-version", () => {
+  afterEach(() => void vi.useRealTimers());
+
+  it.each([base, `${base}/`])("AC-4: sends both calls to %s", async (url) => {
+    const register = answer(201, { deviceKey: "key" });
+    await expect(registerDevice(url, "token", register)).resolves.toBe("key");
+    const push = answer(202);
+    await sendTestPush(url, "key", push);
+    const [[to, init], [pushTo, pushInit]] = [register.mock.calls[0]!, push.mock.calls[0]!];
+    expect([String(to), init?.method]).toEqual([`${base}/devices`, "POST"]);
+    expect(JSON.parse(String(init?.body))).toEqual({ pushToken: "token" });
+    expect([String(pushTo), pushInit?.method]).toEqual([`${base}/test-push`, "POST"]);
+    expect(new Headers(pushInit?.headers).get("Authorization")).toBe("Bearer key");
+  });
+
+  describe.each(calls)("$name", ({ run }) => {
+    it.each([200, 429, 502])("AC-4: rejects status %i", async (status) => {
+      await expectApiError(run(answer(status, { deviceKey: "key" })), status);
+    });
+
+    it("AC-4: rejects a network error with no status", async () => {
+      await expectApiError(run(async () => Promise.reject(new TypeError("offline"))));
+    });
+
+    it("AC-4: gives up after 15 seconds, with no status", async () => {
+      vi.useFakeTimers();
+      const hang: typeof fetch = (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        });
+      const settled = vi.fn();
+      const call = run(hang);
+      void call.then(settled, settled);
+      await vi.advanceTimersByTimeAsync(14_999);
+      expect(settled).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toHaveBeenCalled();
+      await expectApiError(call);
+    });
+  });
+
+  it.each([{}, { deviceKey: 7 }])("AC-4: rejects a 201 with the body %j", async (body) => {
+    await expectApiError(registerDevice(base, "token", answer(201, body)));
+  });
+});

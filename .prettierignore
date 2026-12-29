@@ -2,6 +2,7 @@ pnpm-lock.yaml
 node_modules/
 dist/
 coverage/
+.expo/
 .claude/worktrees/
 
 # The bootstrap prompt: hand-formatted, kept out of Prettier.

@@ -6,3 +6,5 @@ ignoredBuiltDependencies:
   - simple-git-hooks
   - esbuild # these two run from their optional platform packages
   - workerd
+  - dtrace-provider # eas-cli and expo work without their build scripts
+  - protobufjs

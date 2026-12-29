@@ -42,16 +42,16 @@ People who watch subtitled anime have to check streaming sites to learn whether 
 
 **API.**
 
-| Request                  | Returns                                                                                  |
-| ------------------------ | ---------------------------------------------------------------------------------------- |
-| `GET /health`            | 200 `{ ok: true }`                                                                       |
-| `POST /devices`          | 201 `{ deviceKey }`; 400 for a value that is not an Expo push token                      |
-| `PUT /devices/me`        | 204, and the push token is replaced; 400 as above                                        |
-| `POST /test-push`        | 202, and one push to that device; 409 when it has no push token                          |
-| `GET /shows?q=`          | 200 `{ shows }`: id, title, image and streaming services; 400 under 2 letters            |
-| `GET /follows`           | 200 `{ follows }`: each show with its title, image and next subtitled episode, or `null` |
-| `PUT /follows/<show>`    | 204; following twice changes nothing; 404 for a show the server doesn't know             |
-| `DELETE /follows/<show>` | 204; unfollowing a show that is not followed changes nothing                             |
+| Request                  | Returns                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `GET /health`            | 200 `{ ok: true }`                                                                                 |
+| `POST /devices`          | 201 `{ deviceKey }`; 400 for a value that is not an Expo push token, or a body over 1,024 bytes    |
+| `PUT /devices/me`        | 204, and the push token is replaced; 400 as above                                                  |
+| `POST /test-push`        | 202, and one push to that device; 409 when it has no push token; 502 when Expo fails or refuses it |
+| `GET /shows?q=`          | 200 `{ shows }`: id, title, image and streaming services; 400 under 2 letters                      |
+| `GET /follows`           | 200 `{ follows }`: each show with its title, image and next subtitled episode, or `null`           |
+| `PUT /follows/<show>`    | 204; following twice changes nothing; 404 for a show the server doesn't know                       |
+| `DELETE /follows/<show>` | 204; unfollowing a show that is not followed changes nothing                                       |
 
 - A missing or unknown device key gives 401. If AnimeSchedule is down, `GET /shows` gives 503.
 - The server stores the id, title, image and services of each show a search returns. Following reads that row, so it needs no AnimeSchedule call.
@@ -131,9 +131,11 @@ pnpm exec wrangler deploy
 curl https://<worker-url>/health # expected: {"ok":true}
 cd ../app
 pnpm exec eas login
-pnpm exec eas init # links the app to your Expo account
-pnpm exec eas build --profile development --platform android # install the build on the phone
-EXPO_PUBLIC_API_URL=https://<worker-url> pnpm exec expo start --dev-client # open the app from the QR code, then tap "Send a test push"
+pnpm exec eas init # links the app to your Expo account; commit the change to app.json
+pnpm exec eas env:set preview --name EXPO_PUBLIC_API_URL --value https://<worker-url> --visibility plaintext
+pnpm exec eas env:set preview --name GOOGLE_SERVICES_JSON --type file --value <path to google-services.json> --visibility secret
+pnpm exec eas credentials --platform android # upload the Firebase service account key for push (FCM V1)
+pnpm exec eas build --profile preview --platform android # install the build on the phone, then tap "Send a test push"
 ```
 
 Expected: a push titled `anime-notify` arrives within one minute.
@@ -219,6 +221,7 @@ Product-owner decisions, dated.
 - 2026-12-26: the first draft was approved with every default: Cloudflare Workers with D1, Expo and its push service, no accounts, and alerts at the listed time. Android is the first phone. Its review then added request limits, recovery of a phone's registration, and seven slices instead of five; Sam approved those changes the same day.
 - 2026-12-26: approved a change before slice 1: delay dates and the latest listing decide what is due, three weeks are stored, people without notifications can search and follow, and all searches share a cap of 60 calls a minute.
 - 2026-12-27: split slice 1 into three (server, request limits, app), with the two exceptions under Slices. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
+- 2026-12-29: proposed with slice 3: the API table lists the 1,024-byte body limit and the 502 answer the server already has, and AC-4 uses a `preview` build with the server address built in, so no computer has to run Expo. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 
 ## Dependencies
 
