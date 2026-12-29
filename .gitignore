@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 .wrangler/
+.expo/
 .claude/worktrees/
 .claude/reviews/
 .claude/usage.json
@@ -10,6 +11,10 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Firebase files: EAS holds them (docs/setup.md).
+google-services.json
+*firebase-adminsdk*.json
 
 # Per-person Claude Code settings, never committed.
 .claude/settings.local.json

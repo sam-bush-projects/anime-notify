@@ -1,0 +1,21 @@
+{
+  "name": "@ai-bootstrap/app",
+  "version": "0.0.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "expo": "58.1.5",
+    "expo-notifications": "58.1.12",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@ai-bootstrap/test-utils": "workspace:*",
+    "@types/react": "19.3.4",
+    "eas-cli": "28.5.0"
+  }
+}

@@ -6,7 +6,7 @@ spec: docs/specs/first-version.md
 
 ## Plan
 
-Reviewed 2026-12-27 by the main session. Slices 1 and 2; plan each later slice before building it.
+Reviewed 2026-12-27 by the main session. Slices 1 to 3 (slice 3 on 2026-12-29); plan each later slice before building it.
 
 ### Slice 1
 
@@ -48,13 +48,41 @@ Decisions: the search limit (30) comes with the search route in slice 5. Too lar
 
 Risks: Cloudflare counts per location and approximately, so a burst can pass a limit; the spec accepts that. The fake doesn't prove the real binding.
 
+### Slice 3
+
+AC-4 is live. Its parts are proved by unit tests in `packages/app/test/`, named AC-4:
+
+- `api.test.ts`, with an injected `fetch`: `registerDevice` sends `POST <base>/devices` with JSON `{ pushToken }` and returns the `deviceKey` of a 201; `sendTestPush` sends `POST <base>/test-push` with `Authorization: Bearer <key>` and resolves on 202. Any other status rejects with an `ApiError` that has the `status`. A network error, a timeout (15 s, fake timers) and a 201 without a string `deviceKey` reject with an `ApiError` with no status. A base URL with a trailing slash works.
+- `push-token.test.ts`, with `vi.mock("expo-notifications")`: `getPushToken()` creates the channel `episodes`, with high importance, before it asks for permission or a token; returns the token when permission is granted, without asking again if it already is; returns `null` and asks for no token when it is denied. Importing the module sets a notification handler that shows the banner while the app is open.
+- `test-push.test.ts`: `runTestPush({ getPushToken, registerDevice, sendTestPush })` returns the message to show: sent; notifications are off (nothing is sent to the server); 429; 502; server not reached, which includes Expo's own network error for the token; any other failure, a failing `getPushToken` included.
+
+Files, in order:
+
+1. Scaffold `packages/app` (done by the main session): `package.json`, `app.json`, `app.config.ts`, `eas.json`, `index.ts`, configs.
+2. Tests.
+3. `src/api.ts`: `ApiError`, `registerDevice(baseUrl, pushToken, fetch?)`, `sendTestPush(baseUrl, deviceKey, fetch?)`. Timeout by `AbortController` and `setTimeout`: Hermes may lack `AbortSignal.timeout`.
+4. `src/push-token.ts`: the only file that imports `expo-notifications`.
+5. `src/test-push.ts`: `runTestPush(deps)`, returns text. No React.
+6. `src/App.tsx`: title, the button (disabled while it runs) and the message. Reads `process.env.EXPO_PUBLIC_API_URL` by that literal name, or Expo doesn't inline it; without it, the screen says the app has no server address.
+7. Docs: package `AGENTS.md`, root `AGENTS.md`, `docs/setup.md` rows, `.github/security-paths.txt` (`packages/app/src/**`, `packages/app/app.config.ts`, `packages/app/eas.json`), the spec (below).
+
+Messages, exact: `Sent. The push should arrive within a minute.`, `Notifications are off. Turn them on in your phone's settings.`, `Too many tries. Wait a minute, then try again.`, `The server could not send the push. Try again.`, `Can't reach the server. Check your connection and try again.`, `Something went wrong. Try again.`
+
+Decisions: each tap registers again, because the server replaces the row of a stored token; slice 4 adds the saved key. Imports in `packages/app` have no `.js` ending: Metro can't map it to a `.ts` file. The build is an EAS `preview` APK with the server address built in, so nobody needs a computer running Expo next to the phone. The Firebase file is an EAS file variable, because the repo is public and the file holds a Google API key. The server address is an EAS variable too.
+
+Spec changes, proposed for Sam in the PR: the 1,024-byte limit and the 502 answer in the API table, and the `preview` build in the AC-4 commands. No criterion changes.
+
+Size: six source files, over the "Wide context" sign, and over the line target. It stays one slice because they are one new package around one button, and no part works alone.
+
+Risks: unit tests don't prove the native side or the EAS build; `expo export` proves that the app bundles. The Android app id is fixed once the app is in the store.
+
 ## Slices
 
 | #   | State       | Branch                       | PR  |
 | --- | ----------- | ---------------------------- | --- |
 | 1   | merged      | first-version-slice-1        | #9  |
-| 2   | in review   | claude/project-thread-eta3p9 |     |
-| 3   | not started |                              |     |
+| 2   | merged      | claude/project-thread-eta3p9 | #10 |
+| 3   | in review   | claude/project-thread-pimvy7 |     |
 | 4   | not started |                              |     |
 | 5   | not started |                              |     |
 | 6   | not started |                              |     |
@@ -64,18 +92,19 @@ Risks: Cloudflare counts per location and approximately, so a burst can pass a l
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/first-version.md`, in a new session from latest main.
+Start line: `Build slice 4 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: branch claude/project-thread-eta3p9, no uncommitted files, last `pnpm check` passed, next action merge the slice 2 PR, then plan slice 3.
+Now: branch claude/project-thread-pimvy7, no uncommitted files, last `pnpm check` passed, next action merge the slice 3 PR, then run AC-4's live procedure and record it, then plan slice 4.
 
-Read: the spec's Slices and Live procedures sections, `packages/server/AGENTS.md`.
+Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
 Lessons:
 
-- Root `AGENTS.md` is at its size and line limits: shorten something before adding a line.
-- `POST /test-push` gives 502 when Expo fails. The spec's API table does not list it yet: propose it with slice 3, which shows the result.
+- Root `AGENTS.md` is at its size limit: shorten something before adding a line.
 - A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`. The search limit comes with slice 5.
-- Slice 3's first deploy: check that `namespace_id` 1001 to 1003 are not used by another Worker on the account, because a shared id shares counts.
-- Slice 3: name an `AC-4:` test in `packages/app/test/api.test.ts`; the app must set a notification handler, or a push that arrives while it is open shows nothing; Sam picks the Android app id; `docs/setup.md` says to deploy only after slices 1 to 3 merge.
-- Slice 3: the server sends on the Android channel `episodes`, so the app must create a channel with exactly that id.
+- The first deploy puts the real `database_id` in `wrangler.jsonc`, and `eas init` puts the project id in `app.json`. Commit both, in a small PR.
+- Slice 4 stores the key with `expo-secure-store`, which has native code, so the phone needs a new EAS build.
+- Slice 4: `runTestPush` registers on every tap today. The saved key replaces that; without it, taps also use up the registration limit.
 - Slice 4 needs seeded follows, because following ships in slice 6.
+- ESLint reports unused `_name` parameters: type a mock with `vi.fn<(a: string) => …>` instead.
+- Before the release: Expo's template asks for `SYSTEM_ALERT_WINDOW` and storage permissions the app doesn't use. Block them in `app.json`.

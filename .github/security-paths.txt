@@ -35,6 +35,12 @@ packages/server/src/**
 packages/server/migrations/**
 packages/server/wrangler.jsonc
 
+# App
+packages/app/src/**
+packages/app/app.config.ts
+packages/app/app.json
+packages/app/eas.json
+
 # Deploy
 **/deploy/**
 **/k8s/**
