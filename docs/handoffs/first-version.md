@@ -94,7 +94,7 @@ Risks: unit tests don't prove the native side or the EAS build; `expo export` pr
 
 Start line: `Build slice 4 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 3 is merged, no uncommitted files, last `pnpm check` passed, the server is deployed, next action finish AC-4's live procedure (the app build and the test push) and record it, then plan slice 4.
+Now: slice 3 is merged, no uncommitted files, last `pnpm check` passed, the server is deployed and `/health` answers, next action finish AC-4's live procedure (the app build and the test push) and record it, then plan slice 4.
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
