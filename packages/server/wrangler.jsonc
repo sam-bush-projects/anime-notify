@@ -7,7 +7,7 @@
     {
       "binding": "DB",
       "database_name": "anime-notify",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "7f1b6abe-636f-4b21-af87-3114ebcdef8e",
       "migrations_dir": "migrations",
     },
   ],

@@ -94,7 +94,7 @@ Risks: unit tests don't prove the native side or the EAS build; `expo export` pr
 
 Start line: `Build slice 4 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 3 is merged, no uncommitted files, last `pnpm check` passed, next action run AC-4's live procedure and record it, then plan slice 4.
+Now: slice 3 is merged, no uncommitted files, last `pnpm check` passed, the server is deployed and `/health` answers, next action finish AC-4's live procedure (the app build and the test push) and record it, then plan slice 4.
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -102,7 +102,7 @@ Lessons:
 
 - Root `AGENTS.md` is at its size limit: shorten something before adding a line.
 - A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`. The search limit comes with slice 5.
-- The first deploy puts the real `database_id` in `wrangler.jsonc`. Commit it, in a small PR. The Expo project id is already in `app.json`.
+- `database_id` and the Expo project id are real and committed. The first deploy recorded `0001_devices.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips it.
 - Slice 4 stores the key with `expo-secure-store`, which has native code, so the phone needs a new EAS build.
 - Slice 4: `runTestPush` registers on every tap today. The saved key replaces that; without it, taps also use up the registration limit.
 - Slice 4 needs seeded follows, because following ships in slice 6.
