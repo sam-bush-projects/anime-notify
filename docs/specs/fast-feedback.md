@@ -62,7 +62,7 @@ None open.
 - 2026-12-09 (implementation; approved by the product owner after PR #2 merged): `pnpm check` starts with a `packages` step that fails if a workspace package lacks a `typecheck` or `test` script. Without it, `pnpm -r run` skips such a package silently, which would break AC-6 quietly.
 - 2026-12-09 (implementation): TypeScript is pinned to 6.0.3, not 7.x, because typescript-eslint 8.75 supports `>=4.8.4 <6.1.0`.
 - 2026-12-09 (implementation): `docs/harness-bootstrap-prompt.md` is excluded from Prettier, so the original brief stays verbatim.
-- 2027-01-01 (template PR #129): Node 26 replaces Node 22, to match `ai-bootstrap` and its other copies. Node 26 is the active LTS until 2027-10-20; Node 22 support ends 2027-04-30 ([schedule](https://github.com/nodejs/Release)). No criterion changes. `packages/app/eas.json` moves too: phone builds run `pnpm install`, which refuses a Node outside `engines`. CI still gets pnpm through `corepack enable`, which Node 25 and later do not ship, so it relies on the runner image's own copy.
+- 2027-01-01 (template PR #129): Node 26 replaces Node 22, to match `ai-bootstrap` and its other copies, under Sam's rule that every template change is ported. Node 26 is the active LTS until 2027-10-20; Node 22 support ends 2027-04-30 ([schedule](https://github.com/nodejs/Release)). No criterion changes. `packages/app/eas.json` moves too: phone builds run `pnpm install`, which refuses a Node outside `engines`. CI still gets pnpm through `corepack enable`, which Node 25 and later do not ship, so it relies on the runner image's own copy.
 
 ## Dependencies
 
