@@ -34,3 +34,6 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #131        | skipped |      | `harness-eval` is the template's own experiment, not for copies.         |
 | #132        | skipped |      | `harness-eval`, as #131.                                                 |
 | #133        | adapted | #56  | Two patterns and the string block ends already in #55.                   |
+| #134        | skipped |      | `harness-eval`, as #131.                                                 |
+| #135        | ported  | #57  | The script equals the template's at #135. Closes #133's gap.             |
+| #136        | skipped |      | `harness-eval`, as #131.                                                 |
