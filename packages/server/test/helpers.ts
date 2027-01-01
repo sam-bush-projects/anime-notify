@@ -3,6 +3,7 @@ import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import type { D1Database } from "@cloudflare/workers-types";
 import ts from "typescript";
 import { expect, vi } from "vitest";
+import { hashKey } from "../src/device-key.js";
 import { type Env, handle } from "../src/index.js";
 import type { Send } from "../src/push.js";
 
@@ -95,5 +96,16 @@ export function setup(reply: () => Response = expoOk) {
     return ((await response.json()) as { deviceKey: string }).deviceKey;
   };
   const devices = () => sqlite.prepare("SELECT * FROM devices").all();
-  return { send, call, register, devices };
+  /** Seeds a follow: its route comes in a later slice. */
+  const follow = async (key: string, showId: string) => {
+    const insert = sqlite.prepare("INSERT INTO follows (key_hash, show_id) VALUES (?, ?)");
+    insert.run(await hashKey(key), showId);
+  };
+  /** Every follow, as show ids in order. */
+  const follows = () =>
+    sqlite
+      .prepare("SELECT show_id FROM follows ORDER BY show_id")
+      .all()
+      .map((row) => row.show_id);
+  return { send, call, register, devices, follow, follows };
 }

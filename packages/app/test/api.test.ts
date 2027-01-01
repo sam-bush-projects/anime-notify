@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, registerDevice, sendTestPush } from "../src/api";
+import { ApiError, registerDevice, sendTestPush, updatePushToken } from "../src/api";
 
 const base = "https://api.example.test";
 const answer = (status: number, body: unknown = {}) =>
@@ -30,6 +30,28 @@ describe("first-version", () => {
     expect(JSON.parse(String(init?.body))).toEqual({ pushToken: "token" });
     expect([String(pushTo), pushInit?.method]).toEqual([`${base}/test-push`, "POST"]);
     expect(new Headers(pushInit?.headers).get("Authorization")).toBe("Bearer key");
+  });
+
+  const noContent = () => vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+
+  it.each([base, `${base}/`])(
+    "AC-3: registers with no token, then sends one by PUT, to %s",
+    async (url) => {
+      const register = answer(201, { deviceKey: "key" });
+      await expect(registerDevice(url, null, register)).resolves.toBe("key");
+      expect(JSON.parse(String(register.mock.calls[0]![1]?.body))).toEqual({ pushToken: null });
+      const put = noContent();
+      await updatePushToken(url, "key", "token", put);
+      const [to, init] = put.mock.calls[0]!;
+      expect([String(to), init?.method]).toEqual([`${base}/devices/me`, "PUT"]);
+      expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer key");
+      expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
+      expect(JSON.parse(String(init?.body))).toEqual({ pushToken: "token" });
+    },
+  );
+
+  it.each([200, 401, 429])("AC-3: updatePushToken rejects status %i", async (status) => {
+    await expectApiError(updatePushToken(base, "key", "token", answer(status)), status);
   });
 
   describe.each(calls)("$name", ({ run }) => {

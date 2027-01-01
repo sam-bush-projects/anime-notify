@@ -10,8 +10,8 @@ export class ApiError extends Error {
 
 const TIMEOUT_MS = 15_000;
 
-/** One POST. Resolves with what `read` takes from a response of the expected status. */
-async function post<T>(
+/** One request. Resolves with what `read` takes from a response of the expected status. */
+async function request<T>(
   url: string,
   init: RequestInit,
   expected: number,
@@ -22,7 +22,7 @@ async function post<T>(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetcher(url, { ...init, method: "POST", signal: controller.signal });
+    const response = await fetcher(url, { ...init, signal: controller.signal });
     if (response.status !== expected) throw new ApiError(response.status);
     return await read(response);
   } catch (error) {
@@ -36,10 +36,11 @@ const endpoint = (baseUrl: string, path: string) => `${baseUrl.replace(/\/+$/, "
 
 export function registerDevice(
   baseUrl: string,
-  pushToken: string,
+  pushToken: string | null,
   fetcher: typeof fetch = fetch,
 ): Promise<string> {
   const init = {
+    method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ pushToken }),
   };
@@ -48,7 +49,21 @@ export function registerDevice(
     if (typeof deviceKey !== "string") throw new ApiError();
     return deviceKey;
   };
-  return post(endpoint(baseUrl, "/devices"), init, 201, read, fetcher);
+  return request(endpoint(baseUrl, "/devices"), init, 201, read, fetcher);
+}
+
+export function updatePushToken(
+  baseUrl: string,
+  deviceKey: string,
+  pushToken: string,
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  const init = {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${deviceKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ pushToken }),
+  };
+  return request(endpoint(baseUrl, "/devices/me"), init, 204, async () => {}, fetcher);
 }
 
 export function sendTestPush(
@@ -56,6 +71,6 @@ export function sendTestPush(
   deviceKey: string,
   fetcher: typeof fetch = fetch,
 ): Promise<void> {
-  const init = { headers: { Authorization: `Bearer ${deviceKey}` } };
-  return post(endpoint(baseUrl, "/test-push"), init, 202, async () => {}, fetcher);
+  const init = { method: "POST", headers: { Authorization: `Bearer ${deviceKey}` } };
+  return request(endpoint(baseUrl, "/test-push"), init, 202, async () => {}, fetcher);
 }

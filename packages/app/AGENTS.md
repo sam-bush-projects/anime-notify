@@ -14,15 +14,15 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 
 ## Map
 
-| Path                | What it is                                                        |
-| ------------------- | ----------------------------------------------------------------- |
-| `index.ts`          | Entry: registers `App`.                                           |
-| `src/App.tsx`       | The one screen. Reads `EXPO_PUBLIC_API_URL`.                      |
-| `src/api.ts`        | `registerDevice()`, `sendTestPush()`, `ApiError`, 15 s timeout.   |
-| `src/push-token.ts` | `getPushToken()`: channel, permission, token. The handler.        |
-| `src/test-push.ts`  | `runTestPush()`: the two calls, and the message to show.          |
-| `app.config.ts`     | Adds the Firebase file from `GOOGLE_SERVICES_JSON` to `app.json`. |
-| `eas.json`          | The `preview` build profile.                                      |
+| Path                | What it is                                                             |
+| ------------------- | ---------------------------------------------------------------------- |
+| `index.ts`          | Entry: registers `App`.                                                |
+| `src/App.tsx`       | The one screen. Reads `EXPO_PUBLIC_API_URL`.                           |
+| `src/api.ts`        | `registerDevice()`, `updatePushToken()`, `sendTestPush()`, `ApiError`. |
+| `src/push-token.ts` | `getPushToken()`: channel, permission, token. The handler.             |
+| `src/test-push.ts`  | `runTestPush()`: the two calls, and the message to show.               |
+| `app.config.ts`     | Adds the Firebase file from `GOOGLE_SERVICES_JSON` to `app.json`.      |
+| `eas.json`          | The `preview` build profile.                                           |
 
 ## Specs
 
