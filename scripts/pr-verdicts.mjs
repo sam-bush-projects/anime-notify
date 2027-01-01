@@ -40,16 +40,18 @@ const TAG_NAMES =
   "section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul";
 // Only spaces: tabs are expanded, and Markdown reads a no-break space as text.
 const BLANK = /^ *$/;
+// CodeQL wants a tab after a tag's name too, although `expandTabs` leaves none.
 /**
  * What starts a block of HTML, and what is on its last line. Markdown is not read inside one.
- * @type {[start: RegExp, end: RegExp][]}
+ * @type {[start: RegExp, end: RegExp | string][]}
  */
 const HTML_BLOCKS = [
-  [/^ {0,3}<(?:script|pre|style|textarea)(?:[ \v\f>]|$)/i, /<\/(?:script|pre|style|textarea)>/i],
-  [/^ {0,3}<!--/, /-->/],
-  [/^ {0,3}<\?/, /\?>/],
-  [/^ {0,3}<![A-Z]/, />/],
-  [/^ {0,3}<!\[CDATA\[/i, /\]\]>/],
+  [/^ {0,3}<(?:script|pre|style|textarea)(?:[ \t\v\f>]|$)/i, /<\/(?:script|pre|style|textarea)>/i],
+  // Markdown ends the block only at `-->`, not at the `--!>` that HTML reads as an end too.
+  [/^ {0,3}<!--/, "-->"],
+  [/^ {0,3}<\?/, "?>"],
+  [/^ {0,3}<![A-Z]/, ">"],
+  [/^ {0,3}<!\[CDATA\[/i, "]]>"],
   [new RegExp(`^ {0,3}</?(?:${TAG_NAMES})(?:[ \\v\\f]|/?>|$)`, "i"), BLANK],
 ];
 // Any other tag alone on its line starts one too, up to a blank line, but not in a paragraph.
@@ -132,7 +134,7 @@ function placeAfter(place, char) {
 
 // The tags that GitHub shows as text.
 const TAG_AS_TEXT =
-  /^<\/?(?:iframe|noembed|noframes|plaintext|script|style|textarea|title|xmp)(?:[ \v\f>]|\/>|$)/i;
+  /^<\/?(?:iframe|noembed|noframes|plaintext|script|style|textarea|title|xmp)(?:[ \t\v\f>]|\/>|$)/i;
 
 /**
  * The text a line of HTML shows, without tags and comments, whether its last comment is still open,
@@ -246,7 +248,7 @@ function commandsRun(body) {
   let comment = false;
   /**
    * What ends the open block of HTML, which also ends with its container.
-   * @type {RegExp | undefined}
+   * @type {RegExp | string | undefined}
    */
   let html;
   /**
@@ -314,7 +316,7 @@ function commandsRun(body) {
     if (heading) inside = heading[1] === "Commands run";
     else if (inside) lines.push(line);
     // The rest of the line that ends a block of HTML is HTML too.
-    if (html?.test(text)) html = undefined;
+    if (typeof html === "string" ? text.includes(html) : html?.test(text)) html = undefined;
   }
   return lines;
 }
