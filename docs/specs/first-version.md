@@ -240,4 +240,5 @@ Product-owner decisions, dated.
 ## Live procedure results
 
 - AC-4, 2026-12-31: pass. Sam installed the `preview` build on an Android phone and tapped "Send a test push". The app said it was sent, and the push `anime-notify`, `Test push: alerts work.` arrived at once, with the app open (Sam's screenshot). The server was deployed on 2026-12-30 by the agent, through the Cloudflare connector, after Sam approved that one deploy. The first build failed on the SHA-256 commit id; the next one, with `EAS_NO_VCS=1`, worked.
+- AC-4 again, 2027-01-01: pass, with slice 5's `preview` build, the first on Node 26. Sam confirmed that the push arrives, also after the app is reopened, and that turning notifications off and on in the phone's settings works. Node 26 is inferred: the build has slice 5's behaviour, and every main with slice 5 pins it in `eas.json`.
 - AC-20: not run yet, after the last slice.
