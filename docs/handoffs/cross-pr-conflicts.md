@@ -24,20 +24,20 @@ Risks: slice 2's own PR runs main's script, which has no `--all` yet, so its fir
 
 ## Slices
 
-| #   | State     | Branch                       | PR  |
-| --- | --------- | ---------------------------- | --- |
-| 1   | merged    | claude/project-thread-j958fa | #49 |
-| 2   | merged    | claude/project-thread-8umeig | #54 |
-| 3   | merged    | claude/project-thread-0llc8w | #65 |
-| 4   | in review | claude/project-thread-sjuuok |     |
+| #   | State  | Branch                       | PR  |
+| --- | ------ | ---------------------------- | --- |
+| 1   | merged | claude/project-thread-j958fa | #49 |
+| 2   | merged | claude/project-thread-8umeig | #54 |
+| 3   | merged | claude/project-thread-0llc8w | #65 |
+| 4   | merged | claude/project-thread-sjuuok | #73 |
 
 Slices 1 to 3 came with the template copy: their branches and PRs are the template's.
 
 ## Next session
 
-No slice is left to build. Start line: `Run AC-6 and AC-8 of docs/specs/cross-pr-conflicts.md`, in a new session from latest main (once slice 4 is merged; the queue is on, so both can run then).
+No slice is left to build. Start line: `Run AC-6 and AC-8 of docs/specs/cross-pr-conflicts.md`, in a new session from latest main (every slice is merged and the queue is on, so both can run).
 
-Now: branch claude/project-thread-sjuuok, nothing uncommitted, last `pnpm check` passed, next action merge slice 4's PR, then mark slice 4 merged and run AC-6 and AC-8.
+Now: no branch open, nothing uncommitted, last `pnpm check` passed, next action run AC-6 and AC-8.
 
 Read: the spec (AC-6, AC-8 and Live procedure results) and `docs/setup.md` (Pending live procedures).
 
