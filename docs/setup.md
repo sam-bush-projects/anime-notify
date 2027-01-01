@@ -127,5 +127,5 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge. `check` is red at 1: restore it    | done in the template 2026-12-26                                     |
 | template-setup         | AC-5        | `pnpm setup:check --no-template` where `gh` is signed in, after merge             | done 2026-12-27: 5 ok, 0 fail, exit 0                               |
 | first-version          | AC-4        | The "First version accounts" rows, after slice 3 merges                           | done 2026-12-31                                                     |
-| first-version          | AC-4        | The next `preview` build, the first on Node 26 (the spec's AC-4 commands)         | pending                                                             |
+| first-version          | AC-4        | The next `preview` build, the first on Node 26 (the spec's AC-4 commands)         | done 2027-01-01, with the "Slice 5 app build" row                   |
 | retro-collect-week     | AC-5        | After merge, `gh` signed in; the spec has both commands and the expected rounds   | done 2027-01-01                                                     |
