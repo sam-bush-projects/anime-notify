@@ -5,42 +5,43 @@ Since: 2026-12-26
 
 This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad4bcdf590045d5cb85ddd3b2da79` (template PR #117). The rows below cover the PRs merged that day, up to that commit.
 
-| Template PR | Status  | Port | Notes                                                                    |
-| ----------- | ------- | ---- | ------------------------------------------------------------------------ |
-| #99         | ported  |      | In the template copy.                                                    |
-| #100        | ported  |      | In the template copy.                                                    |
-| #101        | ported  |      | In the template copy.                                                    |
-| #102        | ported  |      | In the template copy.                                                    |
-| #103        | ported  |      | In the template copy.                                                    |
-| #104        | ported  |      | In the template copy.                                                    |
-| #105        | ported  |      | In the template copy.                                                    |
-| #106        | ported  |      | In the template copy.                                                    |
-| #107        | ported  |      | In the template copy.                                                    |
-| #108        | ported  |      | In the template copy.                                                    |
-| #109        | ported  |      | In the template copy.                                                    |
-| #110        | ported  |      | In the template copy.                                                    |
-| #111        | ported  |      | In the template copy.                                                    |
-| #112        | ported  |      | In the template copy.                                                    |
-| #113        | ported  |      | In the template copy.                                                    |
-| #114        | ported  |      | In the template copy.                                                    |
-| #115        | ported  |      | In the template copy.                                                    |
-| #116        | ported  |      | In the template copy.                                                    |
-| #117        | ported  |      | In the template copy.                                                    |
-| #118        | adapted | #52  | Without the template's list of repos to port to.                         |
-| #119        | adapted | #58  | Without the port notes for other repos; #53 closed #118's gap.           |
-| #120        | adapted | #53  | Name search from #130, which CodeQL accepts. Closes #118's gap.          |
-| #121        | adapted | #59  | Also deletes this repo's own stale handoff, `template-setup.md`.         |
-| #123        | adapted | #60  | AC-7 passed in the template; not repeated here, as the files are equal.  |
-| #124        | adapted | #61  | Also deletes this repo's copy of the `evidence-based` handoff.           |
-| #125        | adapted | #62  | AC-6 passed in the template; not repeated here, as the files are equal.  |
-| #126        | adapted | #63  | Only the spec's dated note is reworded for this repo.                    |
-| #127        | adapted | #47  | `app` and `server` keep Vitest's defaults: their tests start no process. |
-| #128        | ported  | #64  | Applies as is.                                                           |
-| #129        | adapted | #48  | Also moves `node` in `packages/app/eas.json`, which phone builds use.    |
-| #130        | adapted | #55  | Name search already in #53. Two patterns as in #133, for CodeQL.         |
-| #131        | skipped |      | `harness-eval` is the template's own experiment, not for copies.         |
-| #132        | skipped |      | `harness-eval`, as #131.                                                 |
-| #133        | adapted | #56  | Two patterns and the string block ends already in #55.                   |
-| #134        | skipped |      | `harness-eval`, as #131.                                                 |
-| #135        | ported  | #57  | The script equals the template's at #135. Closes #133's gap.             |
-| #136        | skipped |      | `harness-eval`, as #131.                                                 |
+| Template PR | Status  | Port | Notes                                                                                                                                                                  |
+| ----------- | ------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #99         | ported  |      | In the template copy.                                                                                                                                                  |
+| #100        | ported  |      | In the template copy.                                                                                                                                                  |
+| #101        | ported  |      | In the template copy.                                                                                                                                                  |
+| #102        | ported  |      | In the template copy.                                                                                                                                                  |
+| #103        | ported  |      | In the template copy.                                                                                                                                                  |
+| #104        | ported  |      | In the template copy.                                                                                                                                                  |
+| #105        | ported  |      | In the template copy.                                                                                                                                                  |
+| #106        | ported  |      | In the template copy.                                                                                                                                                  |
+| #107        | ported  |      | In the template copy.                                                                                                                                                  |
+| #108        | ported  |      | In the template copy.                                                                                                                                                  |
+| #109        | ported  |      | In the template copy.                                                                                                                                                  |
+| #110        | ported  |      | In the template copy.                                                                                                                                                  |
+| #111        | ported  |      | In the template copy.                                                                                                                                                  |
+| #112        | ported  |      | In the template copy.                                                                                                                                                  |
+| #113        | ported  |      | In the template copy.                                                                                                                                                  |
+| #114        | ported  |      | In the template copy.                                                                                                                                                  |
+| #115        | ported  |      | In the template copy.                                                                                                                                                  |
+| #116        | ported  |      | In the template copy.                                                                                                                                                  |
+| #117        | ported  |      | In the template copy.                                                                                                                                                  |
+| #118        | adapted | #52  | Without the template's list of repos to port to.                                                                                                                       |
+| #119        | adapted | #58  | Without the port notes for other repos; #53 closed #118's gap.                                                                                                         |
+| #120        | adapted | #53  | Name search from #130, which CodeQL accepts. Closes #118's gap.                                                                                                        |
+| #121        | adapted | #59  | Also deletes this repo's own stale handoff, `template-setup.md`.                                                                                                       |
+| #123        | adapted | #60  | AC-7 passed in the template; not repeated here, as the files are equal.                                                                                                |
+| #124        | adapted | #61  | Also deletes this repo's copy of the `evidence-based` handoff.                                                                                                         |
+| #125        | adapted | #62  | AC-6 passed in the template; not repeated here, as the files are equal.                                                                                                |
+| #126        | adapted | #63  | Only the spec's dated note is reworded for this repo.                                                                                                                  |
+| #127        | adapted | #47  | `app` and `server` keep Vitest's defaults: their tests start no process.                                                                                               |
+| #128        | ported  | #64  | Applies as is.                                                                                                                                                         |
+| #129        | adapted | #48  | Also moves `node` in `packages/app/eas.json`, which phone builds use.                                                                                                  |
+| #130        | adapted | #55  | Name search already in #53. Two patterns as in #133, for CodeQL.                                                                                                       |
+| #131        | skipped |      | `harness-eval` is the template's own experiment, not for copies.                                                                                                       |
+| #132        | skipped |      | `harness-eval`, as #131.                                                                                                                                               |
+| #133        | adapted | #56  | Two patterns and the string block ends already in #55.                                                                                                                 |
+| #134        | skipped |      | `harness-eval`, as #131.                                                                                                                                               |
+| #135        | ported  | #57  | The script equals the template's at #135. Closes #133's gap.                                                                                                           |
+| #136        | skipped |      | `harness-eval`, as #131.                                                                                                                                               |
+| #138        | adapted |      | Node command uses `nvm.sh --no-use`, as template #147. Without the template's retro, log rows, README steps and prompt; the `retro-collect-week` spec comes with #140. |
