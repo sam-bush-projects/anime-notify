@@ -73,7 +73,7 @@ Dated. The first two are the maintainer's, made in the template.
 - 2026-12-29: approved with the default: a week ends at midnight UTC.
 - 2026-12-29: AC-3 changed after that approval, from 7 days back to the last full calendar week, because of the late runs. The maintainer approved the change the same day.
 - 2027-01-01: Sam approved this spec for this repo ("Approve all four", one card for four template specs). AC-1 to AC-4 are unchanged, and AC-5 is the same check on this repo's own PRs.
-- 2027-01-01: that approval also covers counting `1 round` as `1`, so the review-rounds rule and AC-4 changed after slice 2 merged. Ported from template PR 146, where the maintainer approved it on 2026-12-30. It also reads past inline code in double backticks and names the known gaps.
+- 2027-01-01: that approval also covers counting `1 round` as `1`, so the review-rounds rule and AC-4 changed after slice 2 merged. Ported from template PR 146, where the maintainer approved it on 2026-12-30. The collector also reads past inline code in double backticks and names the known gaps.
 
 ## Dependencies
 
