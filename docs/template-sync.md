@@ -26,4 +26,4 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #115        | ported  |      | In the template copy.                                                    |
 | #116        | ported  |      | In the template copy.                                                    |
 | #117        | ported  |      | In the template copy.                                                    |
-| #127        | adapted |      | `app` and `server` keep Vitest's defaults: their tests start no process. |
+| #127        | adapted | #47  | `app` and `server` keep Vitest's defaults: their tests start no process. |
