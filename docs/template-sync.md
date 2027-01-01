@@ -53,4 +53,5 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #148        | adapted | #73  | The decision has this repo's date and run numbers. The `jq` row's state is this repo's own.                                                                            |
 | #149        | adapted | #74  | Without the bootstrap prompt's `open-pr` summary. The decision is reworded for this repo.                                                                              |
 | #150        | adapted | #71  | The round pattern and case 614 came with #146, so only cases 615 to 617 are new. The script keeps the space from #141.                                                 |
-| #152        | adapted |      | README step 3 is this repo's own. Of the bootstrap prompt, only the two skill bullets its test reads.                                                                  |
+| #151        | ported  |      | The two test files only.                                                                                                                                               |
+| #152        | adapted | #75  | README step 3 is this repo's own. Of the bootstrap prompt, only the two skill bullets its test reads.                                                                  |

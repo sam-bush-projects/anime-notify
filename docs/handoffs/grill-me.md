@@ -24,18 +24,18 @@ Ported from template PR 152, reviewed 2027-01-01 by the main session. AC-6, AC-7
 
 ## Slices
 
-| #   | State     | Branch                         | PR  |
-| --- | --------- | ------------------------------ | --- |
-| 1   | merged    | `claude/project-thread-fu9omj` | 90  |
-| 2   | in review | `claude/project-thread-gfpjbe` |     |
+| #   | State  | Branch                         | PR  |
+| --- | ------ | ------------------------------ | --- |
+| 1   | merged | `claude/project-thread-fu9omj` | 90  |
+| 2   | merged | `claude/project-thread-gfpjbe` | 75  |
 
 States: `not started`, `in progress`, `in review`, `merged`. Slice 1 came with the template copy: its branch and PR are the template's.
 
 ## Next session
 
-Start line: `Record AC-5 and AC-9 of docs/specs/grill-me.md`, in a new session from latest main, after slice 2 merges. No slice is left to build.
+Start line: `Record AC-5 and AC-9 of docs/specs/grill-me.md`, in a new session from latest main. No slice is left to build.
 
-Now: branch `claude/project-thread-gfpjbe`, uncommitted files none, last `pnpm check` passed, next action: after slice 2 merges, mark it merged, run the AC-5 and AC-9 live procedures, record them, set the spec to `implemented` and delete this handoff; open follow-up: `grill-me` and the evidence table (below).
+Now: branch none (slice 2 merged), uncommitted files none, last `pnpm check` passed, next action: run the AC-5 and AC-9 live procedures, record them, set the spec to `implemented` and delete this handoff; open follow-up: `grill-me` and the evidence table (below).
 
 Read: AC-5 and AC-9 in the spec, and their rows in `docs/setup.md`.
 
