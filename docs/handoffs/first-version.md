@@ -141,7 +141,7 @@ Lessons:
 - A PR with a migration is never queued by an agent: Sam merges it.
 - A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`. The search limit comes with slice 6.
 - A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. The app calls it through `registration.request()`, which handles a 401.
-- `database_id` and the Expo project id are real and committed. The first deploy recorded `0001_devices.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips it.
+- `database_id` and the Expo project id are real and committed. The deploys recorded `0001_devices.sql` and `0002_follows.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips them.
 - Slice 6 needs the `ANIMESCHEDULE_TOKEN` secret on the server. Sam has set it on the live Worker; nobody has checked yet that the token works. A deploy must keep it, as `wrangler deploy` does.
 - `follows` exists since slice 4, with no routes. Tests seed it with `follow()` in `packages/server/test/helpers.ts`.
 - A phone whose push token can't be fetched (Expo unreachable, no Play services) doesn't register. Decide in slice 6 whether search should work there.
