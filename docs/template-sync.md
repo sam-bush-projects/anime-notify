@@ -49,5 +49,6 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #141        | adapted | #68  | `reviewRounds()` turns a comment into a space, not nothing: CodeQL flags the template's form. AC-5 row has this repo's own values.                                     |
 | #145        | adapted | #69  | This repo's own AC-5 results, not the template's. Without the Portfolio port note.                                                                                     |
 | #146        | adapted | #70  | `reviewRounds()` still turns a comment into a space, as in #141. The round pattern is #150's, with its case 614: #146 misread `slice 1 round 2`.                       |
-| #147        | adapted |      | The Node command came with #138. The handoff names issue 40 for its last follow-up.                                                                                    |
+| #147        | adapted | #72  | The Node command came with #138. The handoff names issue 40 for its last follow-up.                                                                                    |
+| #148        | adapted |      | The decision has this repo's date and run numbers. The `jq` row's state is this repo's own.                                                                            |
 | #150        | adapted | #71  | The round pattern and case 614 came with #146, so only cases 615 to 617 are new. The script keeps the space from #141.                                                 |
