@@ -43,6 +43,15 @@ describe("first-version", () => {
     expect(Math.min(...later.flatMap((f) => f.mock.invocationCallOrder))).toBeGreaterThan(channel);
   });
 
+  it("AC-3: getPushToken(false) never asks for permission", async () => {
+    mocks.getPermissionsAsync.mockResolvedValue(permission(false));
+    await expect(getPushToken(false)).resolves.toBeNull();
+    expect(mocks.getExpoPushTokenAsync).not.toHaveBeenCalled();
+    mocks.getPermissionsAsync.mockResolvedValue(permission(true));
+    await expect(getPushToken(false)).resolves.toBe("token");
+    expect(mocks.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
   it("AC-4: shows the banner for a push that arrives while the app is open", async () => {
     const behaviour = await handler?.handleNotification({} as Notifications.Notification);
     expect(behaviour).toMatchObject({ shouldShowBanner: true });

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { setup } from "./helpers.js";
 
 const TOKEN = "ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]";
+const OTHER = "ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]";
+const NEW = "ExponentPushToken[cccccccccccccccccccccc]";
 
 /** Valid JSON with a valid token, padded to exactly `bytes` bytes. */
 function bodyOf(bytes: number, fill = "a") {
@@ -12,7 +14,81 @@ function bodyOf(bytes: number, fill = "a") {
   return json(fill.repeat(Math.floor(room / size)) + "a".repeat(room % size));
 }
 
+/** Two registered devices, each with its own follows. */
+async function twoDevices() {
+  const server = setup();
+  const mine = await server.register(TOKEN);
+  const theirs = await server.register(OTHER);
+  await server.follow(mine, "mine-1");
+  await server.follow(mine, "mine-2");
+  await server.follow(theirs, "theirs-1");
+  const auth = (key: string) => ({ auth: `Bearer ${key}` });
+  const putToken = (key: string, pushToken: string) =>
+    server.call("PUT", "/devices/me", { ...auth(key), body: JSON.stringify({ pushToken }) });
+  /** 202 while the key is known, 401 once it is not. */
+  const testPush = async (key: string) =>
+    (await server.call("POST", "/test-push", auth(key))).status;
+  const sentTo = () =>
+    (JSON.parse(String(server.send.mock.lastCall?.[1].body)) as { to: string }[]).map((m) => m.to);
+  return { ...server, mine, theirs, putToken, testPush, sentTo };
+}
+
 describe("first-version", () => {
+  it("AC-22: PUT /devices/me replaces the token and keeps the key and follows", async () => {
+    const { mine, putToken, testPush, sentTo, follows } = await twoDevices();
+    expect((await putToken(mine, NEW)).status).toBe(204);
+    expect(await testPush(mine)).toBe(202);
+    expect(sentTo()).toEqual([NEW]);
+    expect(follows()).toEqual(["mine-1", "mine-2", "theirs-1"]);
+  });
+
+  it("AC-22: sending the same token twice gives 204 both times and changes nothing", async () => {
+    const { mine, putToken, devices, follows } = await twoDevices();
+    const before = devices();
+    expect((await putToken(mine, TOKEN)).status).toBe(204);
+    expect((await putToken(mine, TOKEN)).status).toBe(204);
+    expect(devices()).toEqual(before);
+    expect(follows()).toEqual(["mine-1", "mine-2", "theirs-1"]);
+  });
+
+  it("AC-23: registering a stored token again drops the old key and its follows", async () => {
+    const { register, mine, theirs, testPush, follows } = await twoDevices();
+    const next = await register(TOKEN);
+    expect(await testPush(mine)).toBe(401);
+    // Only the other device's follow is left, so the new key has none.
+    expect(follows()).toEqual(["theirs-1"]);
+    expect(await testPush(next)).toBe(202);
+    expect(await testPush(theirs)).toBe(202);
+  });
+
+  it("AC-23: PUT with another device's token deletes that device and its follows", async () => {
+    const { mine, theirs, putToken, testPush, sentTo, follows } = await twoDevices();
+    expect((await putToken(mine, OTHER)).status).toBe(204);
+    expect(await testPush(theirs)).toBe(401);
+    expect(follows()).toEqual(["mine-1", "mine-2"]);
+    expect(await testPush(mine)).toBe(202);
+    expect(sentTo()).toEqual([OTHER]);
+  });
+
+  it.each([
+    ["a malformed token", '{"pushToken":"not-a-token"}'],
+    ["no token", "{}"],
+    ["an empty body", ""],
+    ["a null token", '{"pushToken":null}'],
+    ["null", "null"],
+    ["invalid JSON", "{"],
+    ["over 1,024 bytes", bodyOf(1025)],
+  ])("AC-23: PUT /devices/me with %s gives 400 and changes nothing", async (_name, body) => {
+    const { call, devices, follows, register, follow } = setup();
+    const key = await register(OTHER);
+    await follow(key, "show");
+    const before = devices();
+    const response = await call("PUT", "/devices/me", { auth: `Bearer ${key}`, body });
+    expect(response.status).toBe(400);
+    expect(devices()).toEqual(before);
+    expect(follows()).toEqual(["show"]);
+  });
+
   it("AC-1: a valid token gives 201 and a key, and only the key's hash is stored", async () => {
     const { register, devices } = setup();
     const key = await register(TOKEN);

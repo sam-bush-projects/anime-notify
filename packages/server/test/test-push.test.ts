@@ -35,6 +35,10 @@ describe("first-version", () => {
     expect(KEYED_ROUTES).toContainEqual({ method: "POST", path: "/test-push" });
   });
 
+  it("AC-2: PUT /devices/me is listed as a keyed route", () => {
+    expect(KEYED_ROUTES).toContainEqual({ method: "PUT", path: "/devices/me" });
+  });
+
   it.each(KEYED_ROUTES)(
     "AC-2: $method $path gives 401 without a known key and sends nothing",
     async ({ method, path }) => {

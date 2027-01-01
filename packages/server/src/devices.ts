@@ -19,3 +19,15 @@ export async function findDevice(db: D1Database, key: string): Promise<Device | 
     .bind(await hashKey(key))
     .first<Device>();
 }
+
+/** Gives a device another push token. A device that holds it is deleted, with its follows. */
+export async function replacePushToken(
+  db: D1Database,
+  keyHash: string,
+  pushToken: string,
+): Promise<void> {
+  await db
+    .prepare("UPDATE OR REPLACE devices SET push_token = ? WHERE key_hash = ?")
+    .bind(pushToken, keyHash)
+    .run();
+}

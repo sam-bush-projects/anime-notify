@@ -1,6 +1,6 @@
 # packages/app
 
-The phone app: Expo, Android only. It registers the phone and sends a test push.
+The phone app: Expo, Android only. It registers the phone, keeps its device key and sends a test push.
 
 ## Commands
 
@@ -14,24 +14,29 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 
 ## Map
 
-| Path                | What it is                                                        |
-| ------------------- | ----------------------------------------------------------------- |
-| `index.ts`          | Entry: registers `App`.                                           |
-| `src/App.tsx`       | The one screen. Reads `EXPO_PUBLIC_API_URL`.                      |
-| `src/api.ts`        | `registerDevice()`, `sendTestPush()`, `ApiError`, 15 s timeout.   |
-| `src/push-token.ts` | `getPushToken()`: channel, permission, token. The handler.        |
-| `src/test-push.ts`  | `runTestPush()`: the two calls, and the message to show.          |
-| `app.config.ts`     | Adds the Firebase file from `GOOGLE_SERVICES_JSON` to `app.json`. |
-| `eas.json`          | The `preview` build profile.                                      |
+| Path                  | What it is                                                             |
+| --------------------- | ---------------------------------------------------------------------- |
+| `index.ts`            | Entry: registers `App`.                                                |
+| `src/App.tsx`         | The one screen. Registers on start and return. `EXPO_PUBLIC_API_URL`.  |
+| `src/api.ts`          | `registerDevice()`, `updatePushToken()`, `sendTestPush()`, `ApiError`. |
+| `src/push-token.ts`   | `getPushToken(ask)`: channel, permission, token. The handler.          |
+| `src/device-store.ts` | `loadDevice()`, `saveDevice()`: the key and last sent token.           |
+| `src/registration.ts` | `createRegistration()`: register, send a changed token, redo on 401.   |
+| `src/test-push.ts`    | `runRegistration()`, `runTestPush()`: the message to show.             |
+| `app.config.ts`       | Adds the Firebase file from `GOOGLE_SERVICES_JSON` to `app.json`.      |
+| `eas.json`            | The `preview` build profile.                                           |
 
 ## Specs
 
 - `docs/specs/first-version.md`, slice 3 → `test/api.test.ts`, `test/push-token.test.ts`, `test/test-push.test.ts` (AC-4)
+- `docs/specs/first-version.md`, slice 4 → `test/registration.test.ts`, `test/device-store.test.ts` (AC-3, AC-22)
 
 ## Gotchas
 
 - No `.js` ending on imports here: Metro can't map it to a `.ts` file.
 - Only `src/push-token.ts` imports `expo-notifications`. Logic stays out of `App.tsx`, so tests run without React Native.
+- Only `src/device-store.ts` imports `expo-secure-store`. Its plugin in `app.json` keeps the key out of Android's backup.
+- Only a start or a tap may ask for notification permission. A return to the front never does.
 - The server sends on the Android channel `episodes`. Keep that id.
 - Read `process.env.EXPO_PUBLIC_API_URL` by that literal name, or Expo does not build it into the app.
 - `eas build` needs `EAS_NO_VCS=1`: EAS refuses this repo's SHA-256 commit ids.

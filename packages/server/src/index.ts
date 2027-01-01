@@ -1,17 +1,23 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { isPushToken } from "./device-key.js";
-import { type Device, findDevice, register } from "./devices.js";
+import { type Device, findDevice, register, replacePushToken } from "./devices.js";
 import { isOverLimit, type Limiters } from "./limits.js";
 import { type Send, sendPush } from "./push.js";
 
 export type Env = { DB: D1Database } & Limiters;
 
 /** Every route that needs a device key. The router checks it before the handler runs. */
-export const KEYED_ROUTES = [{ method: "POST", path: "/test-push" }] as const;
+export const KEYED_ROUTES = [
+  { method: "POST", path: "/test-push" },
+  { method: "PUT", path: "/devices/me" },
+] as const;
 
 type Context = { request: Request; env: Env; send: Send };
-type KeyedRoute =
-  `${(typeof KEYED_ROUTES)[number]["method"]} ${(typeof KEYED_ROUTES)[number]["path"]}`;
+// Per entry: one template over the union would pair every method with every path.
+type RouteName<R> = R extends { method: string; path: string }
+  ? `${R["method"]} ${R["path"]}`
+  : never;
+type KeyedRoute = RouteName<(typeof KEYED_ROUTES)[number]>;
 
 const openRoutes: Record<string, (context: Context) => Response | Promise<Response>> = {
   "GET /health": () => Response.json({ ok: true }),
@@ -20,6 +26,7 @@ const openRoutes: Record<string, (context: Context) => Response | Promise<Respon
 
 const keyedRoutes: Record<KeyedRoute, (context: Context, device: Device) => Promise<Response>> = {
   "POST /test-push": postTestPush,
+  "PUT /devices/me": putDevice,
 };
 
 const empty = (status: number) => new Response(null, { status });
@@ -44,19 +51,32 @@ async function readBody(request: Request): Promise<string | null> {
   return text + decoder.decode();
 }
 
-async function postDevices({ request, env }: Context): Promise<Response> {
+/** The body's `pushToken`: null when it has none, undefined when the body is refused. */
+async function readPushToken(request: Request): Promise<string | null | undefined> {
   let body: unknown;
   try {
     const text = await readBody(request);
-    if (text === null) return empty(400);
+    if (text === null) return undefined;
     body = JSON.parse(text || "{}");
   } catch {
-    return empty(400);
+    return undefined;
   }
-  if (typeof body !== "object" || body === null || Array.isArray(body)) return empty(400);
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return undefined;
   const pushToken = (body as { pushToken?: unknown }).pushToken ?? null;
-  if (pushToken !== null && !isPushToken(pushToken)) return empty(400);
+  return pushToken === null || isPushToken(pushToken) ? pushToken : undefined;
+}
+
+async function postDevices({ request, env }: Context): Promise<Response> {
+  const pushToken = await readPushToken(request);
+  if (pushToken === undefined) return empty(400);
   return Response.json({ deviceKey: await register(env.DB, pushToken) }, { status: 201 });
+}
+
+async function putDevice({ request, env }: Context, device: Device): Promise<Response> {
+  const pushToken = await readPushToken(request);
+  if (!pushToken) return empty(400);
+  await replacePushToken(env.DB, device.keyHash, pushToken);
+  return empty(204);
 }
 
 async function postTestPush({ send }: Context, device: Device): Promise<Response> {
