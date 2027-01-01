@@ -194,8 +194,9 @@ Decisions:
 
 - One list for both screens. A successful follow or unfollow changes it at once, then loads it again, for the server's order and, later, the next episode. A failed load keeps the shows it had, with the message and Retry. A show is busy while its request runs.
 - The list loads on start, on each return to the front, and after a reset (`onReset`).
-- "Off" comes from a wrapper around `getPushToken` in `App.tsx`, so every path that reads the permission updates it: `null` means off, a token or an error means on.
+- "Off" comes from the permission `getPushToken()` reads, through its `onOff` callback, so every path that reads it updates the screen. A token that can't be fetched doesn't mean off.
 - Two tabs under the screens, opening on "My shows". Both screens stay mounted, so a search survives a switch. The test-push button moves to "My shows"; the two message lines stand above the tabs. The "off" message isn't shown twice on "My shows".
+- Settled while building: Retry registers again too, so an old "can't reach the server" line goes away. In a row, picture and text are one accessible group beside the button, or a screen reader can't reach the button.
 
 Risks: seven source files, one behaviour. Keep the tests small: the cap is close.
 
@@ -210,17 +211,17 @@ Risks: seven source files, one behaviour. Keep the tests small: the cap is close
 | 5   | merged      | claude/registration-app-179876812429919 | #54 |
 | 6   | merged      | claude/project-thread-f4636y            | #78 |
 | 7   | merged      | claude/project-thread-us822v            | #79 |
-| 8   | in review   | claude/project-thread-ds6oyt            |     |
-| 9   | not started |                                         |     |
+| 8   | merged      | claude/project-thread-ds6oyt            | #85 |
+| 9   | in review   | claude/project-thread-7bag63            |     |
 | 10  | not started |                                         |     |
 | 11  | not started |                                         |     |
 | 12  | not started |                                         |     |
 
 ## Next session
 
-Start line: `Build slice 9 of docs/specs/first-version.md`, in a new session from latest main.
+Start line: `Build slice 10 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 8 is on `claude/project-thread-ds6oyt`, no uncommitted files, last `pnpm check` passed, next action merge its PR, then the "Slice 8 rollout" row in `docs/setup.md`, and the "Slice 7 app build" row on Sam's phone. Slice 9 is planned. Open follow-up: a search repeats when only a space at its end changes (slice 9).
+Now: slice 9 is on `claude/project-thread-7bag63`, no uncommitted files, last `pnpm check` passed, next action merge its PR, then the "Slice 9 app build" row in `docs/setup.md` on Sam's phone (it covers the slice 7 build too). Slices 10 to 12 are not planned yet: run `planner` for slice 10 first.
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -234,7 +235,6 @@ Lessons:
 - `database_id` and the Expo project id are real and committed. The deploys recorded `0001_devices.sql`, `0002_follows.sql` and `0003_shows.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips them.
 - AnimeSchedule answers 404 to a search that matches nothing. `searchAnime()` reads that as an empty list. The cloud environment calls AnimeSchedule with its own saved token, so real responses can be fetched with `curl`. The Worker's `ANIMESCHEDULE_TOKEN` works: the slice 6 rollout was done on 2027-01-01, and a real search gave shows. A deploy must keep it, as `wrangler deploy` does.
 - `GET /follows` gives `{ id, title, image }` by title. Slice 10 adds `nextEpisode`. Tests seed a follow with no stored show with `follow()` in `packages/server/test/helpers.ts`; `GET /follows` leaves it out.
-- Follow-up for slice 9: `createSearch().type()` searches again when the trimmed query did not change. Skip it, with a test.
 - A new app screen: add its name to `SCREENS` in `src/Screen.tsx` and build it as `src/<Name>Screen.tsx` on `Screen`. `credit.test.ts` then covers it.
 - The app's space for the system bars is a fixed padding in `App.tsx`, checked only on a phone.
 - ESLint reports unused `_name` parameters: type a mock with `vi.fn<(a: string) => …>` instead.

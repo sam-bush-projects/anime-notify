@@ -44,6 +44,19 @@ describe("first-version", () => {
     expect(last()).toEqual(loading);
   });
 
+  it("AC-7: the same trimmed query is not searched again", async () => {
+    const { box, answers, queries, wait, last } = world();
+    box.type("one");
+    box.type("one ");
+    await wait();
+    answers[0]!.resolve("One");
+    await wait(0);
+    box.type(" one");
+    expect(last()).toEqual(results("One"));
+    await wait();
+    expect(queries()).toEqual(["one"]);
+  });
+
   it.each(["answer", "error"])("AC-7: ignores a late %s to an older query", async (late) => {
     const { box, answers, wait, last } = world();
     box.type("one");

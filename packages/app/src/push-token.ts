@@ -12,9 +12,12 @@ Notifications.setNotificationHandler({
 
 /**
  * The Expo push token, or null when the person does not allow notifications.
- * With `ask` false, it never shows the permission dialog.
+ * With `ask` false, it never shows the permission dialog. `onOff` hears if notifications are off.
  */
-export async function getPushToken(ask = true): Promise<string | null> {
+export async function getPushToken(
+  ask = true,
+  onOff: (off: boolean) => void = () => {},
+): Promise<string | null> {
   // The server sends on this channel. Android asks for permission only once a channel exists.
   await Notifications.setNotificationChannelAsync("episodes", {
     name: "Episodes",
@@ -22,6 +25,7 @@ export async function getPushToken(ask = true): Promise<string | null> {
   });
   let permission = await Notifications.getPermissionsAsync();
   if (!permission.granted && ask) permission = await Notifications.requestPermissionsAsync();
+  onOff(!permission.granted);
   if (!permission.granted) return null;
   return (await Notifications.getExpoPushTokenAsync()).data;
 }
