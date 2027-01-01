@@ -13,15 +13,20 @@ Reviewed 2027-01-01 by the main session. Each slice ports the template's PR for 
 
 ## Slices
 
-| #   | State       | Branch | PR  |
-| --- | ----------- | ------ | --- |
-| 1   | not started |        |     |
-| 2   | not started |        |     |
+| #   | State       | Branch                       | PR  |
+| --- | ----------- | ---------------------------- | --- |
+| 1   | in review   | claude/project-thread-fvjzhi |     |
+| 2   | not started |                              |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/retro-collect-week.md`, in a new session from latest main.
+Start line: `Build slice 2 of docs/specs/retro-collect-week.md`, in a new session from latest main.
 
-Now: branch none, uncommitted none, last `pnpm check` passed, next action port the code of template PR 140.
+Now: branch claude/project-thread-fvjzhi, uncommitted none, last `pnpm check` passed, next action port the code of template PR 141 once slice 1's PR is merged (mark slice 1 merged first).
 
-Read: the spec, this file, `.claude/skills/port-template/SKILL.md`.
+Read: the spec, this file, `reviewRounds()` in `scripts/retro-collect.mjs`, `.claude/skills/port-template/SKILL.md`.
+
+Lessons:
+
+- `fetchData()` has no offline test, because the tests use `--input`. A run where `gh` is signed in covers it.
+- On 2027-01-01 slice 1's collector gave PRs 10, 30, 31 and 45 for 2026-12-28 to 2026-12-31, without PR 46, as the first half of AC-5 expects. The review rounds in AC-5 need slice 2.
