@@ -6,7 +6,7 @@ spec: docs/specs/first-version.md
 
 ## Plan
 
-Reviewed 2026-12-27 by the main session. Slices 1 to 4 (slice 3 on 2026-12-29, slice 4 on 2026-12-31); plan each later slice before building it.
+Reviewed 2026-12-27 by the main session. Slices 1 to 5 (slice 3 on 2026-12-29, slices 4 and 5 on 2026-12-31); plan each later slice before building it.
 
 ### Slice 1
 
@@ -44,7 +44,7 @@ Files, in order:
 4. `src/index.ts`: one check at the top of `handle()`, before the key check and the database. The body cap in `postDevices` counts bytes while it reads and stops at the cap.
 5. Docs: package `AGENTS.md` and the status line of the root `AGENTS.md`.
 
-Decisions: the search limit (30) comes with the search route in slice 5. Too large a body gives 400, which the spec's API table already has. Requests with no `CF-Connecting-IP` share one count; Cloudflare always sets it.
+Decisions: the search limit (30) comes with the search route in slice 6. Too large a body gives 400, which the spec's API table already has. Requests with no `CF-Connecting-IP` share one count; Cloudflare always sets it.
 
 Risks: Cloudflare counts per location and approximately, so a burst can pass a limit; the spec accepts that. The fake doesn't prove the real binding.
 
@@ -68,7 +68,7 @@ Files, in order:
 
 Messages, exact: `Sent. The push should arrive within a minute.`, `Notifications are off. Turn them on in your phone's settings.`, `Too many tries. Wait a minute, then try again.`, `The server could not send the push. Try again.`, `Can't reach the server. Check your connection and try again.`, `Something went wrong. Try again.`
 
-Decisions: each tap registers again, because the server replaces the row of a stored token; slice 4 adds the saved key. Imports in `packages/app` have no `.js` ending: Metro can't map it to a `.ts` file. The build is an EAS `preview` APK with the server address built in, so nobody needs a computer running Expo next to the phone. The Firebase file is an EAS file variable, because the repo is public and the file holds a Google API key. The server address is an EAS variable too.
+Decisions: each tap registers again, because the server replaces the row of a stored token; slice 5 adds the saved key. Imports in `packages/app` have no `.js` ending: Metro can't map it to a `.ts` file. The build is an EAS `preview` APK with the server address built in, so nobody needs a computer running Expo next to the phone. The Firebase file is an EAS file variable, because the repo is public and the file holds a Google API key. The server address is an EAS variable too.
 
 Spec changes, proposed for Sam in the PR: the 1,024-byte limit and the 502 answer in the API table, and the `preview` build in the AC-4 commands. No criterion changes.
 
@@ -76,9 +76,11 @@ Size: six source files, over the "Wide context" sign, and over the line target. 
 
 Risks: unit tests don't prove the native side or the EAS build; `expo export` proves that the app bundles. The Android app id is fixed once the app is in the store.
 
-### Slice 4
+### Slices 4 and 5
 
-Planned 2026-12-31. AC → test, all unit tier:
+Planned 2026-12-31 as one slice, built, then split by Sam's choice: it was 824 core lines. Slice 4 is files 1 to 4 below with their tests (`devices.test.ts`, `test-push.test.ts` of the server, `api.test.ts`). Slice 5 is files 5 to 10 with theirs, and is already built: see Next session.
+
+AC → test, all unit tier:
 
 - AC-3, AC-22 (app) → `packages/app/test/registration.test.ts`, with an in-memory `load`/`save` and a fake server:
   - Two `register(true)` runs, in turn and at the same time, call `registerDevice` once. A new registration object over the same store reuses the key.
@@ -103,9 +105,9 @@ Files, in order:
 8. `packages/app/src/test-push.ts`: `runRegistration(register)` returns `""`, the notifications-off message or a failure message. `runTestPush({ register, sendTestPush })` uses it, then sends.
 9. `packages/app/src/App.tsx`: registers on start (may ask) and on each return to the front (`AppState`, never asks). One task at a time, by a ref. The reset message is its own line, so a later message doesn't hide it.
 10. `packages/app/app.json`: the `expo-secure-store` plugin, which keeps the key out of Android's backup.
-11. Docs: both package `AGENTS.md`, root `AGENTS.md` status (slices 1–4), `docs/setup.md` (apply the migration, deploy, new build).
+11. Docs: both package `AGENTS.md`, root `AGENTS.md` status, `docs/setup.md` (apply the migration, deploy, new build).
 
-Decisions: the key is overwritten, not dropped first, so a failed new registration can't lose the reset message. A return to the front never asks for permission: Android's dialog itself moves the app out of the front and back, which could loop. `follows` ships now because AC-22 and AC-23 need follows to delete; its routes come in slice 6. D1 enforces foreign keys by default, and both `INSERT OR REPLACE` and `UPDATE OR REPLACE` cascade in SQLite.
+Decisions: the key is overwritten, not dropped first, so a failed new registration can't lose the reset message. A return to the front never asks for permission: Android's dialog itself moves the app out of the front and back, which could loop. `follows` ships now because AC-22 and AC-23 need follows to delete; its routes come in slice 7. D1 enforces foreign keys by default, and both `INSERT OR REPLACE` and `UPDATE OR REPLACE` cascade in SQLite.
 
 Risks: more than 4 source files, but one behaviour on both sides of one API. `App.tsx` and the native store are proved only on a phone. Migration 0002 must be applied before this server version is deployed, and the server deployed before the new app build is installed.
 
@@ -122,25 +124,26 @@ Risks: more than 4 source files, but one behaviour on both sides of one API. `Ap
 | 7   | not started |                              |     |
 | 8   | not started |                              |     |
 | 9   | not started |                              |     |
+| 10  | not started |                              |     |
 
 ## Next session
 
 Start line: `Build slice 5 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 4 is built on `claude/project-thread-vy7xzy`, last `pnpm check` passed, next action merge its PR, then do the "Slice 4 rollout" row in `docs/setup.md`.
+Now: slice 4 is on `claude/project-thread-vy7xzy`, last `pnpm check` passed, next action merge its PR. Then open slice 5's PR: its code and tests are written and reviewed, in commit `13d8984`. From latest main: `git restore --source=13d8984 packages/app ':!packages/app/vitest.config.ts'` (fetch it from slice 4's PR: `refs/pull/<n>/head`), `pnpm install`, `pnpm check`, then the docs (root `AGENTS.md`, `packages/app/AGENTS.md`, an app build row in `docs/setup.md`), a review and `open-pr`.
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
 Lessons:
 
 - Root `AGENTS.md` is at its size limit: shorten something before adding a line.
-- `pnpm slice:size` counts tests. Slice 4's source was near its estimate of 300, but tests took it past 800 lines. Plan the tests inside the cap.
+- `pnpm slice:size` counts tests. Slices 4 and 5 were planned as one at 300 lines: the source fitted, but the tests took it past 800. Plan the tests inside the cap.
 - A PR with a migration is never queued by an agent: Sam merges it.
-- A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`. The search limit comes with slice 5.
-- A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. In the app, call it through `registration.request()`, which handles a 401.
+- A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`. The search limit comes with slice 6.
+- A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. From slice 5 on, the app calls it through `registration.request()`, which handles a 401.
 - `database_id` and the Expo project id are real and committed. The first deploy recorded `0001_devices.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips it.
-- Slice 5 needs the `ANIMESCHEDULE_TOKEN` secret on the server. Only a human sets it, with `wrangler secret put`.
+- Slice 6 needs the `ANIMESCHEDULE_TOKEN` secret on the server. Only a human sets it, with `wrangler secret put`.
 - `follows` exists since slice 4, with no routes. Tests seed it with `follow()` in `packages/server/test/helpers.ts`.
-- A phone whose push token can't be fetched (Expo unreachable, no Play services) doesn't register. Decide in slice 5 whether search should work there.
+- A phone whose push token can't be fetched (Expo unreachable, no Play services) doesn't register. Decide in slice 6 whether search should work there.
 - ESLint reports unused `_name` parameters: type a mock with `vi.fn<(a: string) => …>` instead.
 - Before the release: Expo's template asks for `SYSTEM_ALERT_WINDOW` and storage permissions the app doesn't use. Block them in `app.json`.

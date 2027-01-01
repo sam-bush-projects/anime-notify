@@ -1,63 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
-import { registerDevice, sendTestPush, updatePushToken } from "./api";
-import { loadDevice, saveDevice } from "./device-store";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { registerDevice, sendTestPush } from "./api";
 import { getPushToken } from "./push-token";
-import { createRegistration } from "./registration";
-import { runRegistration, runTestPush } from "./test-push";
+import { runTestPush } from "./test-push";
 
 // Expo builds the value into the app only where it is read by this exact name.
 const baseUrl = process.env.EXPO_PUBLIC_API_URL;
 
-const connect = (url: string, onReset: (message: string) => void) =>
-  createRegistration({
-    getPushToken,
-    registerDevice: (pushToken) => registerDevice(url, pushToken),
-    updatePushToken: (key, pushToken) => updatePushToken(url, key, pushToken),
-    load: loadDevice,
-    save: saveDevice,
-    onReset,
-  });
-
 export function App() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(baseUrl ? "" : "This build has no server address.");
-  const [reset, setReset] = useState("");
-  const [registration] = useState(() => (baseUrl ? connect(baseUrl, setReset) : null));
-  // A ref: the AppState listener would see stale state.
-  const running = useRef(false);
 
-  /** One task at a time. A task returns the message to show. */
-  const run = useCallback(async (task: () => Promise<string>) => {
-    if (running.current) return;
-    running.current = true;
+  async function onPress(url: string) {
     setBusy(true);
     setMessage("");
-    setMessage(await task());
-    running.current = false;
-    setBusy(false);
-  }, []);
-
-  useEffect(() => {
-    if (!registration) return;
-    const register = (ask: boolean) =>
-      void run(() => runRegistration(() => registration.register(ask)));
-    register(true);
-    // Never asks here: Android's dialog itself leaves the front and returns, which could loop.
-    const listener = AppState.addEventListener("change", (state) => {
-      if (state === "active") register(false);
-    });
-    return () => listener.remove();
-  }, [registration, run]);
-
-  function onPress(url: string) {
-    if (!registration) return;
-    void run(() =>
-      runTestPush({
-        register: () => registration.register(true),
-        sendTestPush: () => registration.request((key) => sendTestPush(url, key)),
+    setMessage(
+      await runTestPush({
+        getPushToken,
+        registerDevice: (pushToken) => registerDevice(url, pushToken),
+        sendTestPush: (deviceKey) => sendTestPush(url, deviceKey),
       }),
     );
+    setBusy(false);
   }
 
   const disabled = busy || !baseUrl;
@@ -70,15 +34,12 @@ export function App() {
         accessibilityRole="button"
         accessibilityState={{ disabled, busy }}
         disabled={disabled}
-        onPress={() => baseUrl && onPress(baseUrl)}
+        onPress={() => baseUrl && void onPress(baseUrl)}
         style={[styles.button, disabled && styles.disabled]}
       >
         <Text style={styles.buttonText}>Send a test push</Text>
       </Pressable>
-      {/* Two lines, so a message never hides the reset. Always rendered, for screen readers. */}
-      <Text accessibilityLiveRegion="polite" style={styles.message}>
-        {reset}
-      </Text>
+      {/* Always rendered, so a screen reader hears the message change. */}
       <Text accessibilityLiveRegion="polite" style={styles.message}>
         {message}
       </Text>

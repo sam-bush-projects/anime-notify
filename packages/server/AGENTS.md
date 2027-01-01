@@ -34,6 +34,6 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 - Every request counts against one limit, before the key check. A route with its own limit goes in `src/limits.ts`, its number in `wrangler.jsonc`. Cloudflare counts per location, approximately.
 - A new route that needs a key goes in `KEYED_ROUTES`, which AC-2's test walks.
 - Import types from `@cloudflare/workers-types` by name. No `Buffer`, `process` or `node:` in `src/`.
-- `follows` rows cascade when a device is deleted or replaced. The follow routes come in slice 6.
+- `follows` rows cascade when a device is deleted or replaced. The follow routes come in slice 7.
 - Call Expo only through `sendPush()`. Never log Expo's message or a push token.
 - The D1 fake does not prove D1's own limits or behaviour, and the fake `send` does not prove Expo delivers. AC-4 (live) does.

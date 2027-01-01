@@ -1,8 +1,11 @@
 import { ApiError } from "./api";
 
-type Register = () => Promise<"allowed" | "denied">;
+type Steps = {
+  getPushToken: () => Promise<string | null>;
+  registerDevice: (pushToken: string) => Promise<string>;
+  sendTestPush: (deviceKey: string) => Promise<void>;
+};
 
-const OFF = "Notifications are off. Turn them on in your phone's settings.";
 const OFFLINE = "Can't reach the server. Check your connection and try again.";
 
 function failureMessage(error: unknown): string {
@@ -18,24 +21,12 @@ function failureMessage(error: unknown): string {
   return "Something went wrong. Try again.";
 }
 
-/** Registers this phone. Returns the message to show, empty when all is well. */
-export async function runRegistration(register: Register): Promise<string> {
-  try {
-    return (await register()) === "denied" ? OFF : "";
-  } catch (error) {
-    return failureMessage(error);
-  }
-}
-
 /** Registers this phone and asks for a test push. Returns the message to show. */
-export async function runTestPush(steps: {
-  register: Register;
-  sendTestPush: () => Promise<void>;
-}): Promise<string> {
-  const problem = await runRegistration(steps.register);
-  if (problem) return problem;
+export async function runTestPush(steps: Steps): Promise<string> {
   try {
-    await steps.sendTestPush();
+    const pushToken = await steps.getPushToken();
+    if (pushToken === null) return "Notifications are off. Turn them on in your phone's settings.";
+    await steps.sendTestPush(await steps.registerDevice(pushToken));
     return "Sent. The push should arrive within a minute.";
   } catch (error) {
     return failureMessage(error);
