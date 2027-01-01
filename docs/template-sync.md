@@ -45,4 +45,5 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #135        | ported  | #57  | The script equals the template's at #135. Closes #133's gap.                                                                                                           |
 | #136        | skipped |      | `harness-eval`, as #131.                                                                                                                                               |
 | #138        | adapted | #65  | Node command uses `nvm.sh --no-use`, as template #147. Without the template's retro, log rows, README steps and prompt; the `retro-collect-week` spec comes with #140. |
-| #140        | adapted |      | Spec in its own PR (#66). AC-5 checks this repo's own PRs.                                                                                                             |
+| #140        | adapted | #67  | Spec in its own PR (#66). AC-5 checks this repo's own PRs.                                                                                                             |
+| #141        | adapted |      | `reviewRounds()` turns a comment into a space, not nothing: CodeQL flags the template's form. AC-5 row has this repo's own values.                                     |
