@@ -31,6 +31,7 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #120        | adapted | #53  | Name search from #130, which CodeQL accepts. Closes #118's gap.          |
 | #121        | adapted | #59  | Also deletes this repo's own stale handoff, `template-setup.md`.         |
 | #123        | adapted | #60  | AC-7 passed in the template; not repeated here, as the files are equal.  |
+| #124        | adapted | #61  | Also deletes this repo's copy of the `evidence-based` handoff.           |
 | #127        | adapted | #47  | `app` and `server` keep Vitest's defaults: their tests start no process. |
 | #129        | adapted | #48  | Also moves `node` in `packages/app/eas.json`, which phone builds use.    |
 | #130        | adapted | #55  | Name search already in #53. Two patterns as in #133, for CodeQL.         |
