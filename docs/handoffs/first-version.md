@@ -147,7 +147,16 @@ AC → test, in `packages/app/test/`:
 
 Files: `src/api.ts` (`searchShows`), `src/search.ts` (`createSearch({ search, onState, delayMs = 400 })` with `type`, `retry`, `stop`; no React), `src/registration.ts`, `src/Screen.tsx` (`SCREENS`, title, footer; no hooks), `src/SearchScreen.tsx`, `src/App.tsx` (the test-push button stays, above the footer), docs.
 
-Decisions: search works on a phone whose push token can't be fetched. The app loads show images from `img.animeschedule.net`: "never talks to AnimeSchedule" is read as its API, and no token is sent. Say so in the PR, so Sam can object.
+Settled before building, 2027-01-01:
+
+- `SearchState` is `idle`, `loading`, `results` (with `shows`), `empty` or `error` (with `message`). `type()` with 2 or more characters (trimmed, counted as code points) shows `loading` at once, so old results never stand under a new query. `retry()` searches without the delay. `stop()` cancels the timer and ignores a late answer.
+- Error messages come from `failureMessage()` in `src/test-push.ts`, exported, with a new case for 503: `Search is not available right now. Try again in a minute.`
+- `Screen` takes `name` (one of `SCREENS`, now only `"search"`) and `children`. A tap on the credit calls `Linking.openURL("https://animeschedule.net")`.
+- `request()` also falls back to no token when it registers again after a 401.
+- `App.tsx`: leaving the app clears the reset message, and one that comes while a task runs registers when that task ends. Checked by reading, like the rest of `App.tsx`.
+- The test reads `.tsx`, so `vitest.config.ts` may need the automatic JSX runtime.
+
+Decisions: search works on a phone whose push token can't be fetched. The app loads show images from `img.animeschedule.net`: "never talks to AnimeSchedule" means its API, and no token is sent. Sam approved this on 2027-01-01 (the spec's Decisions).
 
 ## Slices
 
@@ -158,8 +167,8 @@ Decisions: search works on a phone whose push token can't be fetched. The app lo
 | 3   | merged      | claude/project-thread-pimvy7            | #30 |
 | 4   | merged      | claude/project-thread-vy7xzy            | #50 |
 | 5   | merged      | claude/registration-app-179876812429919 | #54 |
-| 6   | in review   | claude/project-thread-f4636y            |     |
-| 7   | not started |                                         |     |
+| 6   | merged      | claude/project-thread-f4636y            | #78 |
+| 7   | in review   | claude/project-thread-us822v            |     |
 | 8   | not started |                                         |     |
 | 9   | not started |                                         |     |
 | 10  | not started |                                         |     |
@@ -167,9 +176,9 @@ Decisions: search works on a phone whose push token can't be fetched. The app lo
 
 ## Next session
 
-Start line: `Build slice 7 of docs/specs/first-version.md`, in a new session from latest main.
+Start line: `Build slice 8 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 6 is on `claude/project-thread-f4636y`, no uncommitted files, last `pnpm check` passed, next action Sam merges its PR (it has a migration), then the "Slice 6 rollout" row in `docs/setup.md`. Slice 7 is planned. Open follow-ups in `App.tsx`, for slice 7: see Lessons.
+Now: slice 7 is on `claude/project-thread-us822v`, no uncommitted files, last `pnpm check` passed, next action merge its PR, then the "Slice 7 app build" row in `docs/setup.md` on Sam's phone. Slice 8 is not planned yet: plan it first. Open follow-up: a search repeats when only a space at its end changes (Lessons).
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -180,9 +189,11 @@ Lessons:
 - A PR with a migration is never queued by an agent: Sam merges it.
 - A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`.
 - A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. The app calls it through `registration.request()`, which handles a 401.
-- `database_id` and the Expo project id are real and committed. The deploys recorded `0001_devices.sql` and `0002_follows.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips them.
-- AnimeSchedule answers 404 to a search that matches nothing. `searchAnime()` reads that as an empty list. The cloud environment calls AnimeSchedule with its own saved token, so real responses can be fetched with `curl`. The Worker's `ANIMESCHEDULE_TOKEN` is set, but not tested until the slice 6 rollout. A deploy must keep it, as `wrangler deploy` does.
+- `database_id` and the Expo project id are real and committed. The deploys recorded `0001_devices.sql`, `0002_follows.sql` and `0003_shows.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips them.
+- AnimeSchedule answers 404 to a search that matches nothing. `searchAnime()` reads that as an empty list. The cloud environment calls AnimeSchedule with its own saved token, so real responses can be fetched with `curl`. The Worker's `ANIMESCHEDULE_TOKEN` works: the slice 6 rollout was done on 2027-01-01, and a real search gave shows. A deploy must keep it, as `wrangler deploy` does.
 - `follows` exists since slice 4, with no routes. Its routes come in slice 8. Tests seed it with `follow()` in `packages/server/test/helpers.ts`.
-- Two small gaps in `App.tsx`, to close in slice 7: the reset message stays until the app restarts, and a return to the front is skipped while another task runs.
+- Follow-up for slice 8: `createSearch().type()` searches again when the trimmed query did not change. Skip it, with a test.
+- A new app screen: add its name to `SCREENS` in `src/Screen.tsx` and build it as `src/<Name>Screen.tsx` on `Screen`. `credit.test.ts` then covers it.
+- The app's space for the system bars is a fixed padding in `App.tsx`, checked only on a phone.
 - ESLint reports unused `_name` parameters: type a mock with `vi.fn<(a: string) => …>` instead.
 - Before the release: Expo's template asks for `SYSTEM_ALERT_WINDOW` and storage permissions the app doesn't use. Block them in `app.json`.

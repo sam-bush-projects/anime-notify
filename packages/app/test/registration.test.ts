@@ -198,4 +198,18 @@ describe("first-version", () => {
     expect(deps.registerDevice.mock.calls).toEqual([["token-1"]]);
     expect(deps.onReset).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["nothing stored", () => world()],
+    ["a lost key", lost],
+  ])("AC-3: with %s and no push token to fetch, a request still runs", async (_name, make) => {
+    const { phone, deps, call, registration } = make();
+    deps.getPushToken.mockRejectedValueOnce(new Error("no push service"));
+    await expect(registration.request(call)).resolves.toBe("ran with key-1");
+    expect(deps.registerDevice.mock.calls).toEqual([[null]]);
+    expect(phone.stored).toEqual({ deviceKey: "key-1", pushToken: null });
+    // A later start gets the token and sends it.
+    await expect(registration.register(false)).resolves.toBe("allowed");
+    expect(deps.updatePushToken.mock.calls).toEqual([["key-1", "token-1"]]);
+  });
 });

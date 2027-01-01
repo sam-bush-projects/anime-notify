@@ -228,6 +228,7 @@ Product-owner decisions, dated.
 - 2026-12-29: proposed with slice 3: the API table lists the 1,024-byte body limit and the 502 answer the server already has, and AC-4 uses a `preview` build with the server address built in, so no computer has to run Expo. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 - 2026-12-31: Sam chose to split slice 4 into a server slice (4) and an app slice (5), because together they were 824 core lines against a cap of 600, tests included. Later slices move up by one. No criterion changes.
 - 2027-01-01: proposed: split slice 6 into a server slice (6) and an app slice (7), because together they are about 690 core lines against a cap of 600. Later slices move up by one. The API table says that a search over 200 characters, AnimeSchedule's own maximum, gives 400. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
+- 2027-01-01: Sam chose to let the app load show pictures straight from `img.animeschedule.net`, with no token or device key. "The app never talks to AnimeSchedule" means its API. No criterion changes.
 
 ## Dependencies
 
