@@ -70,10 +70,13 @@ function fakeLimiters() {
 
 export const expoOk = () => Response.json({ data: [{ status: "ok", id: "ticket-1" }] });
 
+export const ANIME_TOKEN = "anime-token-for-tests"; // credential-scan: allow
+
 export function setup(reply: () => Response = expoOk) {
   const { db, sqlite } = fakeD1();
   const send = vi.fn<Send>(async () => reply());
-  const env = { DB: db, ...fakeLimiters() } as Env;
+  const limiters = fakeLimiters();
+  const env = { DB: db, ANIMESCHEDULE_TOKEN: ANIME_TOKEN, ...limiters } as unknown as Env;
   const call = (
     method: string,
     path: string,
@@ -107,5 +110,6 @@ export function setup(reply: () => Response = expoOk) {
       .prepare("SELECT show_id FROM follows ORDER BY show_id")
       .all()
       .map((row) => row.show_id);
-  return { send, call, register, devices, follow, follows };
+  const rows = (table: string) => sqlite.prepare(`SELECT * FROM ${table}`).all();
+  return { send, call, register, devices, follow, follows, rows };
 }

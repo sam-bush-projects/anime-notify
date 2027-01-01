@@ -4,6 +4,7 @@ import type { RateLimit } from "@cloudflare/workers-types";
 export type Limiters = {
   LIMIT_REGISTER: RateLimit;
   LIMIT_TEST_PUSH: RateLimit;
+  LIMIT_SEARCH: RateLimit;
   LIMIT_OTHER: RateLimit;
 };
 
@@ -11,6 +12,7 @@ export type Limiters = {
 const OWN_LIMIT: Record<string, keyof Limiters> = {
   "POST /devices": "LIMIT_REGISTER",
   "POST /test-push": "LIMIT_TEST_PUSH",
+  "GET /shows": "LIMIT_SEARCH",
 };
 
 /** An IPv4 address as it is; an IPv6 address by its /64, whatever its spelling. */

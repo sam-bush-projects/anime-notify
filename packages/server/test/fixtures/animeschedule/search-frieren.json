@@ -1,0 +1,32 @@
+{
+  "page": 1,
+  "totalAmount": 2,
+  "anime": [
+    {
+      "id": "made-up-id-1",
+      "title": "Sousou no Frieren",
+      "route": "sousou-no-frieren",
+      "names": {
+        "romaji": "Sousou no Frieren",
+        "english": "Frieren: Beyond Journey's End",
+        "native": "葬送のフリーレン",
+        "synonyms": ["Frieren at the Funeral"]
+      },
+      "imageVersionRoute": "anime/jpg/default/sousou-no-frieren-made-up.jpg",
+      "websites": {
+        "official": "frieren-anime.jp",
+        "streams": [
+          { "platform": "crunchyroll", "url": "crunchyroll.com/made-up", "name": "Crunchyroll" },
+          { "platform": "netflix", "url": "netflix.com/made-up", "name": "Netflix" }
+        ]
+      }
+    },
+    {
+      "id": "made-up-id-2",
+      "title": "Sousou no Frieren: ●● no Mahou",
+      "route": "sousou-no-frieren-mini-anime",
+      "imageVersionRoute": "anime/jpg/default/sousou-no-frieren-mini-made-up.jpg",
+      "websites": {}
+    }
+  ]
+}

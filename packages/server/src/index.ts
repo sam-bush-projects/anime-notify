@@ -3,13 +3,15 @@ import { isPushToken } from "./device-key.js";
 import { type Device, findDevice, register, replacePushToken } from "./devices.js";
 import { isOverLimit, type Limiters } from "./limits.js";
 import { type Send, sendPush } from "./push.js";
+import { normalizeQuery, searchShows } from "./shows.js";
 
-export type Env = { DB: D1Database } & Limiters;
+export type Env = { DB: D1Database; ANIMESCHEDULE_TOKEN: string } & Limiters;
 
 /** Every route that needs a device key. The router checks it before the handler runs. */
 export const KEYED_ROUTES = [
   { method: "POST", path: "/test-push" },
   { method: "PUT", path: "/devices/me" },
+  { method: "GET", path: "/shows" },
 ] as const;
 
 type Context = { request: Request; env: Env; send: Send };
@@ -27,6 +29,7 @@ const openRoutes: Record<string, (context: Context) => Response | Promise<Respon
 const keyedRoutes: Record<KeyedRoute, (context: Context, device: Device) => Promise<Response>> = {
   "POST /test-push": postTestPush,
   "PUT /devices/me": putDevice,
+  "GET /shows": getShows,
 };
 
 const empty = (status: number) => new Response(null, { status });
@@ -83,6 +86,13 @@ async function postTestPush({ send }: Context, device: Device): Promise<Response
   if (device.pushToken === null) return empty(409);
   const message = { to: device.pushToken, title: "anime-notify", body: "Test push: alerts work." };
   return empty((await sendPush(send, [message])) ? 202 : 502);
+}
+
+async function getShows({ request, env, send }: Context): Promise<Response> {
+  const query = normalizeQuery(new URL(request.url).searchParams.get("q") ?? "");
+  if (query === null) return empty(400);
+  const shows = await searchShows(env.DB, send, env.ANIMESCHEDULE_TOKEN, query);
+  return shows ? Response.json({ shows }) : empty(503);
 }
 
 export async function handle(request: Request, env: Env, send: Send): Promise<Response> {
