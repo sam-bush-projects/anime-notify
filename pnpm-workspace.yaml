@@ -2,12 +2,19 @@ packages:
   - packages/*
 
 # simple-git-hooks installs the hook through the root `prepare` script instead.
-ignoredBuiltDependencies:
-  - simple-git-hooks
-  - esbuild # these two run from their optional platform packages
-  - workerd
-  - dtrace-provider # eas-cli and expo work without their build scripts
-  - protobufjs
+allowBuilds:
+  simple-git-hooks: false
+  esbuild: false # these two run from their optional platform packages
+  workerd: false
+  dtrace-provider: false # eas-cli and expo work without their build scripts
+  protobufjs: false
+
+# pnpm 11 and later read these here, not from .npmrc.
+saveExact: true
+engineStrict: true
+
+# Scripts never install on their own: the sandbox blocks it, and the e2e drills share node_modules.
+verifyDepsBeforeRun: false
 
 # eas-cli pins exact versions that have security advisories. These move them to
 # patched releases inside the same major. Remove each line once eas-cli ships it.
