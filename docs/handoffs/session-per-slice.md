@@ -39,3 +39,4 @@ Lessons:
 - A fenced example heading such as `## Slices` inside a spec confuses `tableUnder`; avoid it in specs and fixtures.
 - `checkHandoffs` compares slice numbers only when the spec has a Slices table, so the AC-1 fake spec (no table) still passes. Keep that if you touch the check.
 - A version bump of the bootstrap prompt breaks any test that pins the old version exactly. Slice 3 relaxed slice-sizing AC-7 to "2.3 or later", as slice-sizing did for vertical-slices AC-11. Pin "or later" in new tests.
+- The AC-1 test in `session-per-slice.test.ts` needs this file to exist. The PR that sets this spec to `implemented` deletes this file, so it must change that test too (from the `usage-handoff` handoff).

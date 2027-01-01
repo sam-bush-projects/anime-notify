@@ -18,7 +18,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `src/specs.ts`                | `checkSpecIndex()`, `checkSpecSlices()`, `checkSpecEvidence()`, `checkGoldenSlice()`.         |
 | `src/packages.ts`             | Package checks: network guard loaded, one `cleanEnv`, no harness imports.                     |
 | `src/models.ts`               | `checkModels()`: agents and Claude workflows match `docs/models.md`.                          |
-| `src/handoffs.ts`             | `checkHandoffs()`: handoff spec, sections, slice rows; `spec: none` needs `Now:`.             |
+| `src/handoffs.ts`             | `checkHandoffs()`: handoff spec, sections, slice rows; `spec: none` needs `Now:`; none stale. |
 | `src/skills.ts`               | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                    |
 | `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
 | `src/credentials.ts`          | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                |
@@ -64,6 +64,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/learning-loop.md` → `test/retro.test.ts`, `test/retro-collect.test.ts` (also proves vertical-slices AC-10), `test/retro-collect.e2e.test.ts` (script: `scripts/retro-collect.mjs`)
 - `docs/specs/agent-commits.md` → `test/retro-collect.test.ts`, `test/skills.test.ts`
 - `docs/specs/retro-collect-accuracy.md` → `test/retro-collect.test.ts` (script: `scripts/retro-collect.mjs`)
+- `docs/specs/retro-collect-week.md` → `test/retro-collect.test.ts`, `test/retro.test.ts` (script: `scripts/retro-collect.mjs`; workflow: `.github/workflows/retro.yml`; skill: `retro`)
 - `docs/specs/setup-check.md` → `test/setup-check.test.ts` (script: `scripts/setup-check.mjs`)
 - `docs/specs/vertical-slices.md` → `test/vertical-slices.test.ts`, `test/slice-size.test.ts`, `test/golden-slice.test.ts` (checker: `src/specs.ts`; scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
 - `docs/specs/template-setup.md` → `test/template-setup.test.ts`
@@ -86,3 +87,5 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - Every child process that runs git or repo scripts gets `cleanEnv()` from `@ai-bootstrap/test-utils`. Under `git commit`, git exports `GIT_INDEX_FILE` and friends; without the cleanup a temp repo acts on the real one.
 - Fixture files in drills must already be Prettier-formatted, or the format step fails before the step under test.
 - The drills' `tmp-x` package has no `node_modules`, so its `vitest.config.ts` loads the guard by relative path (`../test-utils/src/network-guard.ts`).
+- `fetchData()` in `scripts/retro-collect.mjs` has no offline test, because the tests use `--input`. After changing it, run `pnpm retro:collect` for one week where `gh` is signed in.
+- `reviewRounds()` in the same script turns an HTML comment into a space, where the template removes it. Keep the space when porting template changes: CodeQL flags the template's form (`js/incomplete-multi-character-sanitization`).

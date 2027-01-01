@@ -13,12 +13,12 @@
 ```sh
 pnpm install  # install deps and git hooks; run first in a new worktree and after adding a package
 pnpm check  # packages → format → lint → typecheck → test; stops at first failure
-pnpm handoffs  # open handoffs and the next action of each
+pnpm handoffs  # open handoffs, next actions, cleanup due
 pnpm format  # Prettier fix
 pnpm test:e2e  # every package's e2e tests; also in CI
 grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm template:sync [--open]  # list (or open issues for) unported template PRs
-pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh)
+pnpm retro:collect --since YYYY-MM-DD [--until YYYY-MM-DD]  # merged-PR retro data (needs gh)
 pnpm setup:check --no-template  # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh)
 pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs; exit 1 on a conflict
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
@@ -146,7 +146,7 @@ Eight skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (
 | `open-pr`        | A slice is built, or the human asks to commit, push, open or queue a PR. |
 | `retro`          | The weekly `Retro:` issue opens, or the human asks for a retro.          |
 | `port-template`  | Porting a `template-sync` issue.                                         |
-| `grill-me`       | A human wants to plan or think through an idea before a spec.            |
+| `grill-me`       | A human brings a new idea, or wants to think one through before a spec.  |
 | `resume`         | A session starts from a handoff start line, or with no task named.       |
 
 ## Hooks

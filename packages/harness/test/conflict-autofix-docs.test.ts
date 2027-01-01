@@ -47,7 +47,7 @@ const GH_STUB = `#!/bin/sh
 printf '%s\\n' "$*" >> gh.log
 case "$*" in *"/comments?per_page=100"*) [ -z "$COMMENTS" ] || echo "$COMMENTS" ;; esac
 `;
-/** The label step's one jq call, so \`pnpm check\` doesn't need jq installed. */
+/** Stands in for the label step's one jq call. cross-pr-conflicts.test.ts needs the real jq, for another workflow. */
 const JQ_STUB = `#!/usr/bin/env node
 const files = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
 console.log(files.map((file) => "    " + file).join("\\n"));
@@ -190,6 +190,16 @@ describe("conflict-autofix", () => {
       "Merge main by hand (open-pr step 11), then remove the label.",
     ])
       expect(last?.run).toContain(text);
+  });
+
+  it("AC-3: the prompt tells Claude to keep each file's final newline, and to check it before the commit", () => {
+    const { steps } = workflow().jobs.fix;
+    const claude = steps.find((s) => s.uses === "anthropics/claude-code-action@v1")?.with;
+    const prompt = String(claude?.prompt);
+    const newline = prompt.indexOf("Keep the newline at the end of each file.");
+    expect(newline).toBeGreaterThan(-1);
+    expect(prompt).toContain("`\\ No newline at end of file` under a `+` or unchanged line");
+    expect(prompt.indexOf("git commit --no-edit")).toBeGreaterThan(newline);
   });
 
   it("AC-3: with the secret unset, job find's list step writes a notice, lists nothing and exits 0", () => {

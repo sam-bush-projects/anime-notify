@@ -364,14 +364,44 @@ describe("usage-handoff", () => {
     expect(sectionText(agentsMd, "Commands")).toMatch(/^pnpm handoffs\b/m);
   });
 
-  it("AC-10: implement-spec step 9 and open-pr step 4, which write Next session, name the Now: line", () => {
+  it("AC-10: implement-spec step 9 and open-pr step 2, which write Next session, name the Now: line", () => {
     for (const [name, n] of [
       ["implement-spec", 9],
-      ["open-pr", 4],
+      ["open-pr", 2],
     ] as const) {
-      const text = step(name, n);
+      // The review part of the step may name the line too, so only the part before it counts.
+      const [text = "", review] = step(name, n).split(
+        /^\s*Then (?=review in session|run `reviewer`)/m,
+      );
+      expect(review, `${name} step ${n} updates the handoff, then reviews`).toBeDefined();
       expect(text, `${name} step ${n} writes Next session`).toContain("Next session");
       expect(text, `${name} step ${n} names the Now: line`).toContain("`Now:` line");
     }
+  });
+
+  /** A section's top-level and nested list items, each with its continuation lines, on one line. */
+  function items(text: string): string[] {
+    return text.split(/\n(?=\s*(?:-|\d+\.) )/).map((item) => item.replace(/\s+/g, " "));
+  }
+
+  it("AC-10: resume asks before it removes a worktree, and removes worktrees before branches", () => {
+    const steps = sectionText(skill("resume"), "Steps");
+    const item = items(steps).find((i) => i.includes("git worktree remove")) ?? "";
+    const before = item.slice(0, item.indexOf("git worktree remove"));
+    expect(before, `asks before git worktree remove: ${item}`).toMatch(/\bask\b|after a yes/i);
+    expect(steps.indexOf("git worktree remove")).toBeLessThan(steps.indexOf("git branch -d"));
+
+    const never = items(sectionText(skill("resume"), "Never"));
+    expect(
+      never.filter((i) => /worktree/i.test(i) && /\bask/i.test(i)),
+      "a Never item forbids removing a worktree without asking",
+    ).not.toEqual([]);
+  });
+
+  it("AC-10: resume gives the human the git branch -D command for a branch git refuses to delete", () => {
+    const steps = items(sectionText(skill("resume"), "Steps"));
+    const item = steps.find((i) => i.includes("git branch -D")) ?? "";
+    expect(item, "Steps name git branch -D for a refused branch").toMatch(/refuse/i);
+    expect(item, "the command is for the human").toMatch(/human/i);
   });
 });

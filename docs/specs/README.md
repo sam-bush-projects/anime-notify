@@ -9,7 +9,7 @@ Every change starts as a spec. Acceptance criteria become tests. Every harness l
 3. A human approves it. Set `status: approved` and record the decision, dated, under **Decisions**.
 4. Write failing `AC-n:` tests. Show that they fail.
 5. Implement until the check command passes.
-6. After merge, run any live procedures, record the results in the spec, and set `status: implemented`.
+6. After merge, run any live procedures, record the results in the spec, set `status: implemented`, and delete the spec's handoff (`docs/handoffs/<slug>.md`) in the same PR. First move each lesson in it that still applies to the rule, skill or package `AGENTS.md` it belongs in, and each open follow-up to another open handoff (or a new one with `spec: none`).
 
 **Only implement `approved` specs.**
 
@@ -66,14 +66,14 @@ Too small:
 | [agent-queue](agent-queue.md) | harness | root, harness | implemented |
 | [agent-setup](agent-setup.md) | harness | root, harness | superseded |
 | [approval-rules](approval-rules.md) | harness | root, harness | approved (AC-5 pending after merge) |
-| [commit-conventions](commit-conventions.md) | harness | root, harness | approved (AC-7 pending after merge) |
+| [commit-conventions](commit-conventions.md) | harness | root, harness | implemented |
 | [conflict-autofix](conflict-autofix.md) | harness | root, harness | implemented |
 | [context-budget](context-budget.md) | harness | root, harness | implemented |
 | [cross-pr-conflicts](cross-pr-conflicts.md) | harness | root, harness | approved (AC-6, AC-8 pending after merge) |
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root, harness | implemented |
 | [fast-feedback](fast-feedback.md) | harness | root, harness | implemented |
 | [first-version](first-version.md) | product | server, app | approved |
-| [grill-me](grill-me.md) | harness | root, harness | approved (AC-5 pending after merge) |
+| [grill-me](grill-me.md) | harness | root, harness | approved (AC-5, AC-9 pending after merge) |
 | [guardrails](guardrails.md) | harness | root, harness | approved (AC-9 step 8, AC-14 pending after merge; AC-14 passed before merge) |
 | [harness-foundation](harness-foundation.md) | harness | root | implemented |
 | [hooks](hooks.md) | harness | root, harness | implemented |
@@ -85,6 +85,7 @@ Too small:
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
 | [refactor-step](refactor-step.md) | harness | root, harness | implemented |
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root, harness | implemented |
+| [retro-collect-week](retro-collect-week.md) | harness | root, harness | implemented |
 | [review-verdicts](review-verdicts.md) | harness | root, harness | implemented |
 | [session-per-slice](session-per-slice.md) | harness | root, harness | approved (AC-7 pending after merge) |
 | [setup-check](setup-check.md) | harness | root, harness | implemented |
@@ -94,5 +95,5 @@ Too small:
 | [template-setup](template-setup.md) | harness | root, harness | implemented |
 | [template-sync](template-sync.md) | harness | root, harness | approved (AC-8 pending after merge) |
 | [test-pyramid](test-pyramid.md) | harness | root, test-utils, harness | implemented |
-| [usage-handoff](usage-handoff.md) | harness | root, harness | approved |
+| [usage-handoff](usage-handoff.md) | harness | root, harness | implemented |
 | [vertical-slices](vertical-slices.md) | harness | root, harness | implemented (AC-12 failed: slice 1 over budget) |
