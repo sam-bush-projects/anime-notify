@@ -102,6 +102,18 @@ describe("first-version", () => {
     expect(asked()).toEqual([query]);
   });
 
+  it("AC-5: gives an empty list, stored and unlogged, when nothing matches", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const none = "Couldn't find anime with these parameters.";
+    const { get, send } = await searching(() => new Response(none, { status: 404 }));
+    for (const response of [await get("zzzz"), await get("zzzz")]) {
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ shows: [] });
+    }
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["answers 500", () => new Response(saved, { status: 500 })],
     ["answers without a list", () => Response.json({})],

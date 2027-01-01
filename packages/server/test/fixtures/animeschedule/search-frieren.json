@@ -1,32 +1,451 @@
 {
   "page": 1,
-  "totalAmount": 2,
+  "totalAmount": 110,
   "anime": [
     {
-      "id": "made-up-id-1",
+      "id": "Tav8",
       "title": "Sousou no Frieren",
       "route": "sousou-no-frieren",
+      "premier": "2023-09-29T00:00:00Z",
+      "subPremier": "0001-01-01T00:00:00Z",
+      "dubPremier": "2023-10-13T00:00:00Z",
+      "month": "September",
+      "year": 2023,
+      "season": {
+        "title": "Fall 2023",
+        "year": "2023",
+        "season": "Fall",
+        "route": "fall-2023"
+      },
+      "delayedTimetable": "On Break",
+      "delayedFrom": "2023-12-29T00:00:00Z",
+      "delayedUntil": "2024-01-05T00:00:00Z",
+      "subDelayedFrom": "0001-01-01T00:00:00Z",
+      "subDelayedUntil": "0001-01-01T00:00:00Z",
+      "dubDelayedTimetable": "On Break",
+      "dubDelayedFrom": "2023-12-29T00:00:00Z",
+      "dubDelayedUntil": "2024-01-12T00:00:00Z",
+      "jpnTime": "2023-10-02T14:00:00Z",
+      "subTime": "2024-03-11T15:00:00Z",
+      "dubTime": "2024-03-20T19:30:00Z",
+      "genres": [
+        {
+          "name": "Adventure",
+          "route": "adventure"
+        },
+        {
+          "name": "Drama",
+          "route": "drama"
+        },
+        {
+          "name": "Fantasy",
+          "route": "fantasy"
+        },
+        {
+          "name": "Magic",
+          "route": "magic"
+        }
+      ],
+      "studios": [
+        {
+          "name": "MADHOUSE",
+          "route": "madhouse"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Manga",
+          "route": "manga"
+        }
+      ],
+      "mediaTypes": [
+        {
+          "name": "TV",
+          "route": "tv"
+        }
+      ],
+      "episodes": 28,
+      "lengthMin": 25,
+      "status": "Finished",
+      "createdAt": "2024-07-19T10:23:54.877Z",
+      "updatedAt": "2027-01-01T00:07:04.533Z",
+      "imageVersionRoute": "anime/jpg/default/sousou-no-frieren-ec564ae1d9.jpg",
+      "stats": {
+        "averageScore": 94.39086151123047,
+        "ratingCount": 774,
+        "trackedCount": 3035,
+        "droppedCount": 48,
+        "trackedRating": 7,
+        "colorLightMode": "108345",
+        "colorDarkMode": "118748"
+      },
       "names": {
         "romaji": "Sousou no Frieren",
         "english": "Frieren: Beyond Journey's End",
-        "native": "葬送のフリーレン",
-        "synonyms": ["Frieren at the Funeral"]
+        "native": "葬送のフリーレン"
       },
-      "imageVersionRoute": "anime/jpg/default/sousou-no-frieren-made-up.jpg",
+      "relations": {
+        "sequels": ["sousou-no-frieren-2nd-season"],
+        "other": ["haru", "yuusha"],
+        "sideStories": ["sousou-no-frieren-no-mahou"]
+      },
       "websites": {
-        "official": "frieren-anime.jp",
+        "official": "frieren-anime.jp/",
+        "mal": "myanimelist.net/anime/52991/Sousou_no_Frieren",
+        "aniList": "anilist.co/anime/154587/Sousou-no-Frieren/",
+        "kitsu": "kitsu.io/anime/sousou-no-frieren",
+        "animePlanet": "www.anime-planet.com/anime/frieren-beyond-journeys-end",
+        "anidb": "anidb.net/anime/17617",
         "streams": [
-          { "platform": "crunchyroll", "url": "crunchyroll.com/made-up", "name": "Crunchyroll" },
-          { "platform": "netflix", "url": "netflix.com/made-up", "name": "Netflix" }
+          {
+            "platform": "apple",
+            "url": "apple.co/4hy5X2F",
+            "name": "Apple TV"
+          },
+          {
+            "platform": "crunchyroll",
+            "url": "www.crunchyroll.com/series/GG5H5XQX4/frieren-beyond-journeys-end",
+            "name": "Crunchyroll"
+          },
+          {
+            "platform": "amazon",
+            "url": "amzn.to/45y2Pj5",
+            "name": "Amazon"
+          },
+          {
+            "platform": "hulu",
+            "url": "www.hulu.com/series/frieren-beyond-journeys-end-1d4725f8-06d1-43fb-a077-72143ac5502f",
+            "name": "Hulu"
+          },
+          {
+            "platform": "youtube",
+            "url": "www.youtube.com/playlist?list=PLwLSw1_eDZl10YPPR7qDsVf10wZfYnIMK",
+            "name": "YouTube (Sub)"
+          },
+          {
+            "platform": "youtube",
+            "url": "www.youtube.com/playlist?list=PLwLSw1_eDZl1zglh3A7fJ5m7UBGBuua27",
+            "name": "YouTube (Dub)"
+          },
+          {
+            "platform": "netflix",
+            "url": "www.netflix.com/title/81726714",
+            "name": "Netflix"
+          },
+          {
+            "platform": "bilibili",
+            "url": "www.bilibili.tv/en/media/2090295",
+            "name": "Bilibili TV"
+          }
         ]
       }
     },
     {
-      "id": "made-up-id-2",
-      "title": "Sousou no Frieren: ●● no Mahou",
-      "route": "sousou-no-frieren-mini-anime",
-      "imageVersionRoute": "anime/jpg/default/sousou-no-frieren-mini-made-up.jpg",
-      "websites": {}
+      "id": "XyBH",
+      "title": "Sousou no Frieren 2nd Season",
+      "route": "sousou-no-frieren-2nd-season",
+      "premier": "2026-01-16T00:00:00Z",
+      "subPremier": "0001-01-01T00:00:00Z",
+      "dubPremier": "2026-02-06T00:00:00Z",
+      "month": "January",
+      "year": 2026,
+      "season": {
+        "title": "Winter 2026",
+        "year": "2026",
+        "season": "Winter",
+        "route": "winter-2026"
+      },
+      "delayedTimetable": "Delayed",
+      "delayedFrom": "2026-02-20T00:00:00Z",
+      "delayedUntil": "2026-02-27T00:00:00Z",
+      "subDelayedFrom": "0001-01-01T00:00:00Z",
+      "subDelayedUntil": "0001-01-01T00:00:00Z",
+      "dubDelayedTimetable": "Delayed",
+      "dubDelayedFrom": "2026-03-06T00:00:00Z",
+      "dubDelayedUntil": "2026-03-13T00:00:00Z",
+      "jpnTime": "2025-09-26T14:00:00Z",
+      "subTime": "2026-01-16T15:00:00Z",
+      "dubTime": "2026-03-28T15:00:00Z",
+      "genres": [
+        {
+          "name": "Adventure",
+          "route": "adventure"
+        },
+        {
+          "name": "Drama",
+          "route": "drama"
+        },
+        {
+          "name": "Fantasy",
+          "route": "fantasy"
+        },
+        {
+          "name": "Magic",
+          "route": "magic"
+        }
+      ],
+      "studios": [
+        {
+          "name": "MADHOUSE",
+          "route": "madhouse"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Manga",
+          "route": "manga"
+        }
+      ],
+      "mediaTypes": [
+        {
+          "name": "TV",
+          "route": "tv"
+        }
+      ],
+      "episodes": 10,
+      "lengthMin": 24,
+      "status": "Finished",
+      "createdAt": "2024-09-29T00:02:29.146Z",
+      "updatedAt": "2027-01-01T00:08:39.738Z",
+      "imageVersionRoute": "anime/jpg/default/sousou-no-frieren-2nd-season-bfd6488b62.jpg",
+      "stats": {
+        "averageScore": 90.08024597167969,
+        "ratingCount": 325,
+        "trackedCount": 2306,
+        "droppedCount": 11,
+        "trackedRating": 32,
+        "colorLightMode": "196D39",
+        "colorDarkMode": "22964F"
+      },
+      "names": {
+        "romaji": "Sousou no Frieren 2nd Season",
+        "english": "Frieren: Beyond Journey's End 2nd Season",
+        "native": "葬送のフリーレン 第2期",
+        "synonyms": ["Frieren: Beyond Journey's End Season 2"]
+      },
+      "relations": {
+        "sequels": ["sousou-no-frieren-ougonkyou-hen"],
+        "prequels": ["sousou-no-frieren"]
+      },
+      "websites": {
+        "official": "frieren-anime.jp/",
+        "mal": "myanimelist.net/anime/59978/Sousou_no_Frieren_2nd_Season",
+        "aniList": "anilist.co/anime/182255/Sousou-no-Frieren-2nd-Season/",
+        "kitsu": "kitsu.app/anime/sousou-no-frieren-season-2",
+        "animePlanet": "www.anime-planet.com/anime/frieren-beyond-journeys-end-season-2",
+        "anidb": "anidb.net/anime/18886",
+        "streams": [
+          {
+            "platform": "apple",
+            "url": "apple.co/3LDCY2T",
+            "name": "Apple TV"
+          },
+          {
+            "platform": "crunchyroll",
+            "url": "www.crunchyroll.com/series/GG5H5XQX4/frieren-beyond-journeys-end",
+            "name": "Crunchyroll"
+          },
+          {
+            "platform": "amazon",
+            "url": "amzn.to/4wu5DJ2",
+            "name": "Amazon"
+          },
+          {
+            "platform": "youtube",
+            "url": "www.youtube.com/playlist?list=PLwLSw1_eDZl10YPPR7qDsVf10wZfYnIMK",
+            "name": "YouTube"
+          },
+          {
+            "platform": "bilibili",
+            "url": "www.bilibili.tv/en/media/2287773",
+            "name": "BiliBili TV"
+          }
+        ]
+      }
+    },
+    {
+      "id": "SXBR",
+      "title": "Sousou no Frieren: Ougonkyou-hen",
+      "route": "sousou-no-frieren-ougonkyou-hen",
+      "premier": "0001-01-01T00:00:00Z",
+      "subPremier": "0001-01-01T00:00:00Z",
+      "dubPremier": "0001-01-01T00:00:00Z",
+      "month": "October",
+      "year": 2027,
+      "season": {
+        "title": "Fall 2027",
+        "year": "2027",
+        "season": "Fall",
+        "route": "fall-2027"
+      },
+      "delayedFrom": "0001-01-01T00:00:00Z",
+      "delayedUntil": "0001-01-01T00:00:00Z",
+      "subDelayedFrom": "0001-01-01T00:00:00Z",
+      "subDelayedUntil": "0001-01-01T00:00:00Z",
+      "dubDelayedFrom": "0001-01-01T00:00:00Z",
+      "dubDelayedUntil": "0001-01-01T00:00:00Z",
+      "jpnTime": "0001-01-01T00:00:00Z",
+      "subTime": "0001-01-01T00:00:00Z",
+      "dubTime": "0001-01-01T00:00:00Z",
+      "genres": [
+        {
+          "name": "Adventure",
+          "route": "adventure"
+        },
+        {
+          "name": "Drama",
+          "route": "drama"
+        },
+        {
+          "name": "Fantasy",
+          "route": "fantasy"
+        },
+        {
+          "name": "Magic",
+          "route": "magic"
+        }
+      ],
+      "studios": [
+        {
+          "name": "MADHOUSE",
+          "route": "madhouse"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Manga",
+          "route": "manga"
+        }
+      ],
+      "mediaTypes": [
+        {
+          "name": "TV",
+          "route": "tv"
+        }
+      ],
+      "status": "Upcoming",
+      "createdAt": "2026-03-28T14:30:02.986Z",
+      "updatedAt": "2027-01-01T00:01:07.784Z",
+      "imageVersionRoute": "anime/jpg/default/sousou-no-frieren-ougonkyou-hen-e80861655b685fe430843f97293cdaeb.jpg",
+      "stats": {
+        "averageScore": 0,
+        "ratingCount": 0,
+        "trackedCount": 653,
+        "droppedCount": 0,
+        "trackedRating": 1035,
+        "colorLightMode": "A50026",
+        "colorDarkMode": "FF0741"
+      },
+      "names": {
+        "romaji": "Sousou no Frieren: Ougonkyou-hen",
+        "english": "Frieren: Beyond Journey's End: Golden Land Arc",
+        "native": "葬送のフリーレン 黄金郷編",
+        "synonyms": [
+          "Frieren: Beyond Journey's End 3rd SeasonFrieren: Beyond Journey's End - Golden Land Arc",
+          "Frieren: Beyond Journey's End 3rd Season",
+          "Sousou no Frieren 3rd Season"
+        ]
+      },
+      "relations": {
+        "prequels": ["sousou-no-frieren-2nd-season"]
+      },
+      "websites": {
+        "official": "frieren-anime.jp/",
+        "mal": "myanimelist.net/anime/63816/Sousou_no_Frieren__Ougonkyou-hen",
+        "aniList": "anilist.co/anime/209939/Sousou-no-Frieren-3rd-Season/",
+        "kitsu": "kitsu.app/anime/sousou-no-frieren-season-3",
+        "animePlanet": "www.anime-planet.com/anime/frieren-beyond-journeys-end-season-3-golden-land-arc",
+        "anidb": "anidb.net/anime/19977"
+      }
+    },
+    {
+      "id": "b8pd",
+      "title": "Elf Princess Rane",
+      "route": "elf-princess-rane",
+      "premier": "1995-10-27T00:00:00Z",
+      "subPremier": "0001-01-01T00:00:00Z",
+      "dubPremier": "0001-01-01T00:00:00Z",
+      "month": "October",
+      "year": 1995,
+      "season": {
+        "title": "Fall 1995",
+        "year": "1995",
+        "season": "Fall",
+        "route": "fall-1995"
+      },
+      "delayedFrom": "0001-01-01T00:00:00Z",
+      "delayedUntil": "0001-01-01T00:00:00Z",
+      "subDelayedFrom": "0001-01-01T00:00:00Z",
+      "subDelayedUntil": "0001-01-01T00:00:00Z",
+      "dubDelayedFrom": "0001-01-01T00:00:00Z",
+      "dubDelayedUntil": "0001-01-01T00:00:00Z",
+      "jpnTime": "0001-01-01T00:00:00Z",
+      "subTime": "2000-01-01T00:01:00Z",
+      "dubTime": "0001-01-01T00:00:00Z",
+      "genres": [
+        {
+          "name": "Adventure",
+          "route": "adventure"
+        },
+        {
+          "name": "Comedy",
+          "route": "comedy"
+        },
+        {
+          "name": "Fantasy",
+          "route": "fantasy"
+        }
+      ],
+      "studios": [
+        {
+          "name": "Dangun Pictures",
+          "route": "dangun-pictures"
+        }
+      ],
+      "sources": [
+        {
+          "name": "Original",
+          "route": "original"
+        }
+      ],
+      "mediaTypes": [
+        {
+          "name": "OVA",
+          "route": "ova"
+        }
+      ],
+      "episodes": 2,
+      "lengthMin": 30,
+      "status": "Finished",
+      "createdAt": "2024-07-19T10:23:54.877Z",
+      "updatedAt": "2027-01-01T00:05:54.623Z",
+      "imageVersionRoute": "anime/jpg/default/elf-princess-rane-e9d724c6cb.jpg",
+      "stats": {
+        "averageScore": 64.21176147460938,
+        "ratingCount": 2,
+        "trackedCount": 6,
+        "droppedCount": 0,
+        "trackedRating": 10433,
+        "colorLightMode": "60713E",
+        "colorDarkMode": "C3E57E"
+      },
+      "names": {
+        "native": "妖精姫レーン",
+        "synonyms": ["Yosei Hime Ren", "Fairy Princess Ren"]
+      },
+      "websites": {
+        "mal": "myanimelist.net/anime/1630",
+        "aniList": "anilist.co/anime/1630",
+        "kitsu": "kitsu.io/anime/1465",
+        "anidb": "anidb.net/anime/151",
+        "streams": [
+          {
+            "platform": "oceanveil",
+            "url": "oceanveil.net/anime_titles/255",
+            "name": "OceanVeil"
+          }
+        ]
+      }
     }
   ]
 }

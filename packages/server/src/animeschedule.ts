@@ -40,6 +40,8 @@ export async function searchAnime(
       signal: AbortSignal.timeout(10_000),
     });
     status = response.status;
+    // Its answer to a search that matches nothing.
+    if (status === 404) return [];
     if (response.ok) {
       const { anime } = object(await response.json());
       if (Array.isArray(anime)) return anime.flatMap(toShow);

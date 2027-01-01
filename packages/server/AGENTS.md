@@ -39,7 +39,7 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 - A new route that needs a key goes in `KEYED_ROUTES`, which AC-2's test walks.
 - Import types from `@cloudflare/workers-types` by name. No `Buffer`, `process` or `node:` in `src/`.
 - `follows` rows cascade when a device is deleted or replaced. The follow routes come in slice 8.
-- Call AnimeSchedule only through `searchAnime()`. The token (`ANIMESCHEDULE_TOKEN`, a Worker secret) goes in its header only. Log a fixed text and the status.
+- Call AnimeSchedule only through `searchAnime()`. The token (`ANIMESCHEDULE_TOKEN`, a Worker secret) goes in its header only. Log a fixed text and the status. A 404 means that nothing matched.
 - Take time from `Date.now()` and bind it: SQLite's clock ignores the tests' fake one.
 - Call Expo only through `sendPush()`. Never log Expo's message or a push token.
 - The D1 fake does not prove D1's own limits or behaviour, and the fake `send` does not prove Expo delivers. AC-4 (live) does.

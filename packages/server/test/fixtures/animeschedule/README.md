@@ -1,8 +1,8 @@
 # AnimeSchedule fixtures
 
-`search-frieren.json` is **not a saved response**. No live response was available, so it was
-written by hand from the shape in <https://animeschedule.net/api/v3/documentation/anime>, read on
-2027-01-01. Ids, image routes and stream links are made up.
+`search-frieren.json` is a real `GET https://animeschedule.net/api/v3/anime?q=frieren` response,
+saved on 2027-01-01. Two things were cut: 14 of its 18 shows, and every `description`, which is
+text from other sites. Everything else is as it came. It holds no token.
 
-Replace it with a real `GET /api/v3/anime?q=frieren` response before the slice 6 PR merges. Keep
-no token in it.
+A search with no match, checked the same day with `q=zzzzqqqq`, gives 404 with the text
+`Couldn't find anime with these parameters.`

@@ -128,7 +128,7 @@ Files, in order:
 
 1. `test/fixtures/animeschedule/` with a `README.md`; `ANIMESCHEDULE_TOKEN` in the fake env of `test/helpers.ts`.
 2. `migrations/0003_shows.sql`: `shows(id TEXT PRIMARY KEY, title TEXT NOT NULL, image TEXT, services TEXT NOT NULL)`, `searches(query TEXT PRIMARY KEY, shows TEXT NOT NULL, stored_at INTEGER NOT NULL)`, `search_calls(called_at INTEGER NOT NULL)`.
-3. `src/animeschedule.ts`: `Show = { id, title, image: string | null, services: string[] }` and `searchAnime(send, token, query): Promise<Show[] | null>`, null on any failure. Constant URL, `redirect: "manual"`, 10 s timeout. Logs a fixed text and the status only. Skips an entry with no `route` or title.
+3. `src/animeschedule.ts`: `Show = { id, title, image: string | null, services: string[] }` and `searchAnime(send, token, query): Promise<Show[] | null>`, null on any failure. A 404 is an empty list: it is the answer when nothing matches (checked live 2027-01-01). Constant URL, `redirect: "manual"`, 10 s timeout. Logs a fixed text and the status only. Skips an entry with no `route` or title.
 4. `src/shows.ts`: `normalizeQuery(text)` (NFC, trim, single spaces, lower case; null under 2 or over 200 characters) and `searchShows(db, send, token, query): Promise<Show[] | null>`: stored search, then reserve a call, then call, then store the shows and the search. Reserving is one statement, `INSERT INTO search_calls SELECT … WHERE (SELECT COUNT(*) …) < 60`, so it is atomic. Expired calls and searches are deleted on the way.
 5. `src/index.ts`: `GET /shows` in `KEYED_ROUTES` and `keyedRoutes`. `src/limits.ts` and `wrangler.jsonc`: `LIMIT_SEARCH`, 30, `namespace_id` 1004.
 6. Docs: package `AGENTS.md`, root `AGENTS.md` status, `docs/setup.md` (token, migration, deploy).
@@ -169,7 +169,7 @@ Decisions: search works on a phone whose push token can't be fetched. The app lo
 
 Start line: `Build slice 7 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 6 is on `claude/project-thread-f4636y`, last `pnpm check` passed, next action replace the hand-written `search-frieren.json` with a real response and check what a search with no match returns (200 with an empty list, or something else), then mark its PR ready for Sam to merge (it has a migration). Then the "Slice 6 rollout" row in `docs/setup.md`. Slice 7 is planned.
+Now: slice 6 is on `claude/project-thread-f4636y`, no uncommitted files, last `pnpm check` passed, next action Sam merges its PR (it has a migration), then the "Slice 6 rollout" row in `docs/setup.md`. Slice 7 is planned.
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -181,7 +181,7 @@ Lessons:
 - A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`.
 - A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. The app calls it through `registration.request()`, which handles a 401.
 - `database_id` and the Expo project id are real and committed. The first deploy recorded `0001_devices.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips it.
-- On 2027-01-01 AnimeSchedule answered 401 to the cloud environment's saved token, so slice 6 was built from the API docs. The Worker has the secret `ANIMESCHEDULE_TOKEN`; its value is not tested.
+- AnimeSchedule answers 404 to a search that matches nothing. `searchAnime()` reads that as an empty list. The cloud environment calls AnimeSchedule with its own saved token, so real responses can be fetched with `curl`. The value of the Worker's `ANIMESCHEDULE_TOKEN` is not tested.
 - `follows` exists since slice 4, with no routes. Its routes come in slice 8. Tests seed it with `follow()` in `packages/server/test/helpers.ts`.
 - ESLint reports unused `_name` parameters: type a mock with `vi.fn<(a: string) => …>` instead.
 - Before the release: Expo's template asks for `SYSTEM_ALERT_WINDOW` and storage permissions the app doesn't use. Block them in `app.json`.
