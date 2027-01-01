@@ -23,12 +23,10 @@ const PLACEHOLDER = new RegExp(
   "u",
 );
 
-/**
- * The text as letters and signs only, to find a name written in any Markdown, spacing or case:
- * `**Security review**:`, `Secur**ity** review :`, `<b>Security review</b>:`.
- * @param {string} text
- */
-const plain = (text) => text.replace(/<\/?[a-z][^<>]*>|[\s*_`~\\]/gi, "").toLowerCase();
+// What can sit between the letters and signs of a name, written in any case: `**Security review**:`,
+// `Secur**ity** review :`, `<b>Security review</b>:`. The search allows tags instead of removing
+// them first: CodeQL reads the removal as an incomplete HTML sanitizer.
+const GAP = "(?:[\\s*_`~\\\\]|</?[a-z][^<>]*>)*";
 
 const QUOTE = /^ {0,3}> ?/;
 const LIST_ITEM = /^(?<mark> {0,3}(?:[-*+]|(?<number>\d{1,9})[.)]))(?<gap> *)(?<rest>.*)$/;
@@ -220,7 +218,9 @@ export function verdictProblems(body, changed, sensitive) {
    */
   const verdict = (name) => {
     const start = `- ${name}`;
-    const found = lines.filter((line) => plain(line).includes(plain(name)));
+    const signs = (name.match(/\S/g) ?? []).map((sign) => sign.replace(/\W/, "\\$&"));
+    const named = new RegExp(signs.join(GAP), "i");
+    const found = lines.filter((line) => named.test(line));
     if (found.length === 1 && found[0]?.startsWith(start)) {
       const said = found[0].slice(start.length).trim();
       return PLACEHOLDER.test(said) ? "" : said;
