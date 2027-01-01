@@ -5,24 +5,25 @@ Since: 2026-12-26
 
 This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad4bcdf590045d5cb85ddd3b2da79` (template PR #117). The rows below cover the PRs merged that day, up to that commit.
 
-| Template PR | Status | Port | Notes                 |
-| ----------- | ------ | ---- | --------------------- |
-| #99         | ported |      | In the template copy. |
-| #100        | ported |      | In the template copy. |
-| #101        | ported |      | In the template copy. |
-| #102        | ported |      | In the template copy. |
-| #103        | ported |      | In the template copy. |
-| #104        | ported |      | In the template copy. |
-| #105        | ported |      | In the template copy. |
-| #106        | ported |      | In the template copy. |
-| #107        | ported |      | In the template copy. |
-| #108        | ported |      | In the template copy. |
-| #109        | ported |      | In the template copy. |
-| #110        | ported |      | In the template copy. |
-| #111        | ported |      | In the template copy. |
-| #112        | ported |      | In the template copy. |
-| #113        | ported |      | In the template copy. |
-| #114        | ported |      | In the template copy. |
-| #115        | ported |      | In the template copy. |
-| #116        | ported |      | In the template copy. |
-| #117        | ported |      | In the template copy. |
+| Template PR | Status  | Port | Notes                                                                    |
+| ----------- | ------- | ---- | ------------------------------------------------------------------------ |
+| #99         | ported  |      | In the template copy.                                                    |
+| #100        | ported  |      | In the template copy.                                                    |
+| #101        | ported  |      | In the template copy.                                                    |
+| #102        | ported  |      | In the template copy.                                                    |
+| #103        | ported  |      | In the template copy.                                                    |
+| #104        | ported  |      | In the template copy.                                                    |
+| #105        | ported  |      | In the template copy.                                                    |
+| #106        | ported  |      | In the template copy.                                                    |
+| #107        | ported  |      | In the template copy.                                                    |
+| #108        | ported  |      | In the template copy.                                                    |
+| #109        | ported  |      | In the template copy.                                                    |
+| #110        | ported  |      | In the template copy.                                                    |
+| #111        | ported  |      | In the template copy.                                                    |
+| #112        | ported  |      | In the template copy.                                                    |
+| #113        | ported  |      | In the template copy.                                                    |
+| #114        | ported  |      | In the template copy.                                                    |
+| #115        | ported  |      | In the template copy.                                                    |
+| #116        | ported  |      | In the template copy.                                                    |
+| #117        | ported  |      | In the template copy.                                                    |
+| #127        | adapted |      | `app` and `server` keep Vitest's defaults: their tests start no process. |
