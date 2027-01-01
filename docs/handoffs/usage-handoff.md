@@ -41,8 +41,8 @@ Sam settled slice 4's four questions on 2026-12-26: see the spec's Decisions. Wh
 - Merged branch: `git merge-tree --write-tree origin/main <branch>` exits 0 and prints the tree of `origin/main`. `mergeTools()` in `scripts/merge-tree.mjs` has the git helper; its `conflictPaths()` returns null for any clean merge, so compare the tree too.
 - `resume` step 3 removes a clean merged worktree without asking today. It must ask, and its Never section too.
 - `git branch -d` refuses a squash-merged branch that has no upstream (tried in a temp repo), and `resume` never uses `-D`. Default in the spec's Open questions: report the refused branch with the command for the human.
-- `docs/specs/session-per-slice.md` (Open questions, Decisions) still keeps a finished handoff. Update it in its own PR: two specs in one PR stop `pnpm slice:size`. Its AC-1 test needs its own handoff file, so that test must change before that spec is `implemented`.
-- Two more handoffs are stale, and AC-9 fails until both are deleted: `docs/handoffs/template-setup.md` (only this repo has it; the port of #121 deletes it) and `docs/handoffs/evidence-based-recommendations.md`, whose spec became `implemented` on 2026-12-26 (#117). Its Follow-ups are for ports to other repos.
+- `docs/specs/session-per-slice.md` says a finished handoff is deleted (port of #121). Its AC-1 test needs its own handoff file, so that test must change before that spec is `implemented`.
+- One more handoff is stale, and AC-9 fails until it is deleted: `docs/handoffs/evidence-based-recommendations.md`, whose spec became `implemented` on 2026-12-26 (#117). Its Follow-ups are for ports to other repos.
 
 ## Slices
 
@@ -57,9 +57,9 @@ States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/usage-handoff.md`, in a new session from latest main. Here it is a port of template PR #124 (issue 16), after the port of #121 (issue 13).
+Start line: `Build slice 4 of docs/specs/usage-handoff.md`, in a new session from latest main. Here it is a port of template PR #124 (issue 16).
 
-Now: branch: a new one from origin/main; nothing uncommitted; last `pnpm check` passed; next action: delete `docs/handoffs/evidence-based-recommendations.md`, and `docs/handoffs/template-setup.md` if it is still there, then write slice 4's failing tests (AC-8, AC-9).
+Now: branch: a new one from origin/main; nothing uncommitted; last `pnpm check` passed; next action: delete `docs/handoffs/evidence-based-recommendations.md`, then write slice 4's failing tests (AC-8, AC-9).
 
 Read: the spec, this plan, `scripts/handoffs.mjs`, `packages/harness/src/handoffs.ts` and `packages/harness/test/handoffs-cli.test.ts`.
 
