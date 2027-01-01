@@ -78,7 +78,7 @@ Risks: unit tests don't prove the native side or the EAS build; `expo export` pr
 
 ### Slices 4 and 5
 
-Planned 2026-12-31 as one slice, built, then split by Sam's choice: it was 824 core lines. Slice 4 is files 1 to 4 below with their tests (`devices.test.ts`, `test-push.test.ts` of the server, `api.test.ts`). Slice 5 is files 5 to 10 with theirs, and is already built: see Next session.
+Planned 2026-12-31 as one slice, built, then split by Sam's choice: it was 824 core lines. Slice 4 is files 1 to 4 below with their tests (`devices.test.ts`, `test-push.test.ts` of the server, `api.test.ts`). Slice 5 is files 5 to 10 with theirs.
 
 AC → test, all unit tier:
 
@@ -113,24 +113,24 @@ Risks: more than 4 source files, but one behaviour on both sides of one API. `Ap
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | merged      | first-version-slice-1        | #9  |
-| 2   | merged      | claude/project-thread-eta3p9 | #10 |
-| 3   | merged      | claude/project-thread-pimvy7 | #30 |
-| 4   | in review   | claude/project-thread-vy7xzy |     |
-| 5   | not started |                              |     |
-| 6   | not started |                              |     |
-| 7   | not started |                              |     |
-| 8   | not started |                              |     |
-| 9   | not started |                              |     |
-| 10  | not started |                              |     |
+| #   | State       | Branch                                  | PR  |
+| --- | ----------- | --------------------------------------- | --- |
+| 1   | merged      | first-version-slice-1                   | #9  |
+| 2   | merged      | claude/project-thread-eta3p9            | #10 |
+| 3   | merged      | claude/project-thread-pimvy7            | #30 |
+| 4   | merged      | claude/project-thread-vy7xzy            | #50 |
+| 5   | in review   | claude/registration-app-179876812429919 |     |
+| 6   | not started |                                         |     |
+| 7   | not started |                                         |     |
+| 8   | not started |                                         |     |
+| 9   | not started |                                         |     |
+| 10  | not started |                                         |     |
 
 ## Next session
 
-Start line: `Build slice 5 of docs/specs/first-version.md`, in a new session from latest main.
+Start line: `Build slice 6 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 4 is on `claude/project-thread-vy7xzy`, last `pnpm check` passed, next action merge its PR. Then open slice 5's PR: its code and tests are written and reviewed, in commit `13d8984`. From latest main: `git restore --source=13d8984 packages/app ':!packages/app/vitest.config.ts'` (fetch it from slice 4's PR: `refs/pull/<n>/head`), `pnpm install`, `pnpm check`, then the docs (root `AGENTS.md`, `packages/app/AGENTS.md`, an app build row in `docs/setup.md`), a review and `open-pr`.
+Now: slice 5 is on `claude/registration-app-179876812429919`, last `pnpm check` passed, next action merge its PR, then do the "Slice 4 rollout" and "Slice 5 app build" rows in `docs/setup.md`. Slice 6 is not planned yet: plan it first.
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -140,7 +140,7 @@ Lessons:
 - `pnpm slice:size` counts tests. Slices 4 and 5 were planned as one at 300 lines: the source fitted, but the tests took it past 800. Plan the tests inside the cap.
 - A PR with a migration is never queued by an agent: Sam merges it.
 - A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`. The search limit comes with slice 6.
-- A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. From slice 5 on, the app calls it through `registration.request()`, which handles a 401.
+- A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. The app calls it through `registration.request()`, which handles a 401.
 - `database_id` and the Expo project id are real and committed. The first deploy recorded `0001_devices.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips it.
 - Slice 6 needs the `ANIMESCHEDULE_TOKEN` secret on the server. Only a human sets it, with `wrangler secret put`.
 - `follows` exists since slice 4, with no routes. Tests seed it with `follow()` in `packages/server/test/helpers.ts`.
