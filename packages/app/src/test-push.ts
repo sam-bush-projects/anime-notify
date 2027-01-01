@@ -2,7 +2,7 @@ import { ApiError } from "./api";
 
 type Register = () => Promise<"allowed" | "denied">;
 
-const OFF = "Notifications are off. Turn them on in your phone's settings.";
+export const NOTIFICATIONS_OFF = "Notifications are off. Turn them on in your phone's settings.";
 const OFFLINE = "Can't reach the server. Check your connection and try again.";
 
 export function failureMessage(error: unknown): string {
@@ -22,7 +22,7 @@ export function failureMessage(error: unknown): string {
 /** Registers this phone. Returns the message to show, empty when all is well. */
 export async function runRegistration(register: Register): Promise<string> {
   try {
-    return (await register()) === "denied" ? OFF : "";
+    return (await register()) === "denied" ? NOTIFICATIONS_OFF : "";
   } catch (error) {
     return failureMessage(error);
   }

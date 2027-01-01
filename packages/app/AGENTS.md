@@ -1,6 +1,6 @@
 # packages/app
 
-The phone app: Expo, Android only. It registers the phone, keeps its device key, searches shows and sends a test push. It has the follow calls, but no screen for them yet.
+The phone app: Expo, Android only. It registers the phone, keeps its device key, searches shows, follows them and sends a test push. Two tabs: "My shows" and search.
 
 ## Commands
 
@@ -14,20 +14,23 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 
 ## Map
 
-| Path                   | What it is                                                           |
-| ---------------------- | -------------------------------------------------------------------- |
-| `index.ts`             | Entry: registers `App`.                                              |
-| `src/App.tsx`          | Wiring. Registers on start and return. `EXPO_PUBLIC_API_URL`.        |
-| `src/Screen.tsx`       | `Screen`: what `SCREENS` share, title and credit. No hooks.          |
-| `src/SearchScreen.tsx` | The one screen: search field and results.                            |
-| `src/api.ts`           | One function per server call, and `ApiError`.                        |
-| `src/search.ts`        | `createSearch()`: wait for typing to stop, keep the last answer.     |
-| `src/push-token.ts`    | `getPushToken(ask)`: channel, permission, token. The handler.        |
-| `src/device-store.ts`  | `loadDevice()`, `saveDevice()`: the key and last sent token.         |
-| `src/registration.ts`  | `createRegistration()`: register, send a changed token, redo on 401. |
-| `src/test-push.ts`     | `runRegistration()`, `runTestPush()`, `failureMessage()`.            |
-| `app.config.ts`        | Adds the Firebase file from `GOOGLE_SERVICES_JSON` to `app.json`.    |
-| `eas.json`             | The `preview` build profile.                                         |
+| Path                    | What it is                                                           |
+| ----------------------- | -------------------------------------------------------------------- |
+| `index.ts`              | Entry: registers `App`.                                              |
+| `src/App.tsx`           | Wiring and tabs. Registers and loads on start and return.            |
+| `src/Screen.tsx`        | `Screen`: what `SCREENS` share, title and credit. No hooks.          |
+| `src/MyShowsScreen.tsx` | "My shows": the list, notifications off, retry. No hooks.            |
+| `src/SearchScreen.tsx`  | Search field and results.                                            |
+| `src/ShowRow.tsx`       | One show with its follow button, on both screens. No hooks.          |
+| `src/my-shows.ts`       | `createMyShows()`: the followed shows, follow and unfollow.          |
+| `src/api.ts`            | One function per server call, and `ApiError`.                        |
+| `src/search.ts`         | `createSearch()`: wait for typing to stop, keep the last answer.     |
+| `src/push-token.ts`     | `getPushToken(ask)`: channel, permission, token. The handler.        |
+| `src/device-store.ts`   | `loadDevice()`, `saveDevice()`: the key and last sent token.         |
+| `src/registration.ts`   | `createRegistration()`: register, send a changed token, redo on 401. |
+| `src/test-push.ts`      | `runRegistration()`, `runTestPush()`, `failureMessage()`.            |
+| `app.config.ts`         | Adds the Firebase file from `GOOGLE_SERVICES_JSON` to `app.json`.    |
+| `eas.json`              | The `preview` build profile.                                         |
 
 ## Specs
 
@@ -35,6 +38,7 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 - `docs/specs/first-version.md`, slice 5 → `test/registration.test.ts`, `test/device-store.test.ts`, and the AC-3 tests in the other files (AC-3, AC-22)
 - `docs/specs/first-version.md`, slice 7 → `test/search.test.ts`, `test/credit.test.ts`, and the AC-7 and AC-3 tests in the other files (AC-7, AC-8, AC-3)
 - `docs/specs/first-version.md`, slice 8 → the AC-9 tests in `test/api.test.ts` (AC-9)
+- `docs/specs/first-version.md`, slice 9 → `test/my-shows.test.ts`, and the AC-7 and AC-8 tests in `search.test.ts` and `credit.test.ts` (AC-25)
 
 ## Gotchas
 

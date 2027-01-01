@@ -52,6 +52,17 @@ describe("first-version", () => {
     expect(mocks.requestPermissionsAsync).not.toHaveBeenCalled();
   });
 
+  it("AC-25: reports if notifications are off, also when no token can be fetched", async () => {
+    const onOff = vi.fn();
+    mocks.getPermissionsAsync.mockResolvedValue(permission(false));
+    await getPushToken(false, onOff);
+    mocks.getPermissionsAsync.mockResolvedValue(permission(true));
+    await getPushToken(false, onOff);
+    mocks.getExpoPushTokenAsync.mockRejectedValueOnce(new Error("no token"));
+    await expect(getPushToken(false, onOff)).rejects.toThrow("no token");
+    expect(onOff.mock.calls).toEqual([[true], [false], [false]]);
+  });
+
   it("AC-4: shows the banner for a push that arrives while the app is open", async () => {
     const behaviour = await handler?.handleNotification({} as Notifications.Notification);
     expect(behaviour).toMatchObject({ shouldShowBanner: true });

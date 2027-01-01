@@ -37,6 +37,8 @@ export function createSearch({ search, onState, delayMs = 400 }: Options) {
   }
 
   function type(text: string) {
+    // A space at an end changes nothing to search for.
+    if (text.trim() === query) return;
     stop();
     query = text.trim();
     // Counted as code points, as the server does.

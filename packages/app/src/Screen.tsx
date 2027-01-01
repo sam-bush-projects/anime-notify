@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
-export const SCREENS = ["search"] as const;
+export const SCREENS = ["my-shows", "search"] as const;
 
-const TITLES = { search: "Anime Notify" };
+const TITLES = { "my-shows": "My shows", search: "Anime Notify" };
 
 type Props = { name: (typeof SCREENS)[number]; children: ReactNode };
 

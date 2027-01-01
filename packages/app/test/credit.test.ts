@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { Screen, SCREENS } from "../src/Screen";
+import { elements, text } from "./elements";
 
 const openURL = vi.hoisted(() => vi.fn<(url: string) => Promise<void>>(async () => {}));
 vi.mock("react-native", () => ({
@@ -11,25 +12,11 @@ vi.mock("react-native", () => ({
   View: "View",
 }));
 
-type Props = { children?: unknown; onPress?: () => void };
-type Element = { type: unknown; props: Props };
-
-/** Every element in the tree, with the components in it rendered. None may use hooks. */
-function elements(node: unknown): Element[] {
-  if (Array.isArray(node)) return node.flatMap(elements);
-  if (typeof node !== "object" || node === null) return [];
-  const { type, props } = node as Element;
-  if (typeof type === "function") return elements((type as (p: Props) => unknown)(props));
-  return [node as Element, ...elements(props.children)];
-}
-const text = (node: unknown): string => {
-  if (typeof node === "string") return node;
-  if (Array.isArray(node)) return node.map(text).join("");
-  const props = (node as Element | null | undefined)?.props;
-  return props ? text(props.children) : "";
-};
-
 describe("first-version", () => {
+  it('AC-8: "My shows" is one of the screens', () => {
+    expect(SCREENS).toContain("my-shows");
+  });
+
   it.each(SCREENS)("AC-8: the %s screen has the credit, linked to AnimeSchedule", (name) => {
     openURL.mockClear();
     const link = elements(Screen({ name, children: null })).find(
