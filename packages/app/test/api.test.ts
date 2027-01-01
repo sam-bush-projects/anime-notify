@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, registerDevice, searchShows, sendTestPush, updatePushToken } from "../src/api";
+import {
+  ApiError,
+  followShow,
+  listFollows,
+  registerDevice,
+  searchShows,
+  sendTestPush,
+  unfollowShow,
+  updatePushToken,
+} from "../src/api";
 
 const base = "https://api.example.test";
 const answer = (status: number, body: unknown = {}) =>
@@ -103,5 +112,36 @@ describe("first-version", () => {
 
   it("AC-7: searchShows rejects a 200 without a list of shows", async () => {
     await expectApiError(searchShows(base, "key", "frieren", answer(200)));
+  });
+
+  it.each([base, `${base}/`])("AC-9: lists, follows and unfollows at %s", async (url) => {
+    const follows = [{ id: "a", title: "A", image: null }];
+    const get = answer(200, { follows });
+    await expect(listFollows(url, "key", get)).resolves.toEqual(follows);
+    const put = noContent();
+    await followShow(url, "key", "re:zero/?", put);
+    const remove = noContent();
+    await unfollowShow(url, "key", "re:zero/?", remove);
+    const sent = [get, put, remove].map((f) => {
+      const [to, init] = f.mock.calls[0]!;
+      const auth = new Headers(init?.headers).get("Authorization");
+      return [init?.method ?? "GET", String(to), auth];
+    });
+    const one = `${base}/follows/re%3Azero%2F%3F`;
+    expect(sent).toEqual([
+      ["GET", `${base}/follows`, "Bearer key"],
+      ["PUT", one, "Bearer key"],
+      ["DELETE", one, "Bearer key"],
+    ]);
+  });
+
+  it.each([201, 401, 404])("AC-9: the follow calls reject status %i", async (status) => {
+    await expectApiError(listFollows(base, "key", answer(status, { follows: [] })), status);
+    await expectApiError(followShow(base, "key", "a", answer(status)), status);
+    await expectApiError(unfollowShow(base, "key", "a", answer(status)), status);
+  });
+
+  it("AC-9: listFollows rejects a 200 without a list", async () => {
+    await expectApiError(listFollows(base, "key", answer(200)));
   });
 });

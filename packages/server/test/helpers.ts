@@ -99,7 +99,7 @@ export function setup(reply: () => Response = expoOk) {
     return ((await response.json()) as { deviceKey: string }).deviceKey;
   };
   const devices = () => sqlite.prepare("SELECT * FROM devices").all();
-  /** Seeds a follow: its route comes in a later slice. */
+  /** Seeds a follow directly, without a stored show. */
   const follow = async (key: string, showId: string) => {
     const insert = sqlite.prepare("INSERT INTO follows (key_hash, show_id) VALUES (?, ?)");
     insert.run(await hashKey(key), showId);
