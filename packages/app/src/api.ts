@@ -1,4 +1,5 @@
 export type Show = { id: string; title: string; image: string | null; services: string[] };
+export type Follow = Pick<Show, "id" | "title" | "image">;
 
 /** A failed server call. `status` is missing when no usable answer came. */
 export class ApiError extends Error {
@@ -35,6 +36,7 @@ async function request<T>(
 }
 
 const endpoint = (baseUrl: string, path: string) => `${baseUrl.replace(/\/+$/, "")}${path}`;
+const bearer = (deviceKey: string) => ({ Authorization: `Bearer ${deviceKey}` });
 
 export function registerDevice(
   baseUrl: string,
@@ -62,7 +64,7 @@ export function updatePushToken(
 ): Promise<void> {
   const init = {
     method: "PUT",
-    headers: { Authorization: `Bearer ${deviceKey}`, "Content-Type": "application/json" },
+    headers: { ...bearer(deviceKey), "Content-Type": "application/json" },
     body: JSON.stringify({ pushToken }),
   };
   return request(endpoint(baseUrl, "/devices/me"), init, 204, async () => {}, fetcher);
@@ -73,8 +75,23 @@ export function sendTestPush(
   deviceKey: string,
   fetcher: typeof fetch = fetch,
 ): Promise<void> {
-  const init = { method: "POST", headers: { Authorization: `Bearer ${deviceKey}` } };
+  const init = { method: "POST", headers: bearer(deviceKey) };
   return request(endpoint(baseUrl, "/test-push"), init, 202, async () => {}, fetcher);
+}
+
+/** A GET with the device key, for the array in the answer's `field`. */
+function getList<T>(
+  url: string,
+  deviceKey: string,
+  field: string,
+  fetcher: typeof fetch,
+): Promise<T[]> {
+  const read = async (response: Response) => {
+    const list = ((await response.json()) as Record<string, unknown>)[field];
+    if (!Array.isArray(list)) throw new ApiError();
+    return list as T[];
+  };
+  return request(url, { headers: bearer(deviceKey) }, 200, read, fetcher);
 }
 
 export function searchShows(
@@ -83,12 +100,44 @@ export function searchShows(
   query: string,
   fetcher: typeof fetch = fetch,
 ): Promise<Show[]> {
-  const init = { headers: { Authorization: `Bearer ${deviceKey}` } };
-  const read = async (response: Response) => {
-    const { shows } = (await response.json()) as { shows?: unknown };
-    if (!Array.isArray(shows)) throw new ApiError();
-    return shows as Show[];
-  };
   const url = endpoint(baseUrl, `/shows?q=${encodeURIComponent(query)}`);
-  return request(url, init, 200, read, fetcher);
+  return getList(url, deviceKey, "shows", fetcher);
+}
+
+export function listFollows(
+  baseUrl: string,
+  deviceKey: string,
+  fetcher: typeof fetch = fetch,
+): Promise<Follow[]> {
+  return getList(endpoint(baseUrl, "/follows"), deviceKey, "follows", fetcher);
+}
+
+function changeFollow(
+  method: "PUT" | "DELETE",
+  baseUrl: string,
+  deviceKey: string,
+  showId: string,
+  fetcher: typeof fetch,
+): Promise<void> {
+  const init = { method, headers: bearer(deviceKey) };
+  const url = endpoint(baseUrl, `/follows/${encodeURIComponent(showId)}`);
+  return request(url, init, 204, async () => {}, fetcher);
+}
+
+export function followShow(
+  baseUrl: string,
+  deviceKey: string,
+  showId: string,
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  return changeFollow("PUT", baseUrl, deviceKey, showId, fetcher);
+}
+
+export function unfollowShow(
+  baseUrl: string,
+  deviceKey: string,
+  showId: string,
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  return changeFollow("DELETE", baseUrl, deviceKey, showId, fetcher);
 }

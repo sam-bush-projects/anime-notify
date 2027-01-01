@@ -1,6 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { isPushToken } from "./device-key.js";
 import { type Device, findDevice, register, replacePushToken } from "./devices.js";
+import { follow, listFollows, unfollow } from "./follows.js";
 import { isOverLimit, type Limiters } from "./limits.js";
 import { type Send, sendPush } from "./push.js";
 import { normalizeQuery, searchShows } from "./shows.js";
@@ -12,6 +13,9 @@ export const KEYED_ROUTES = [
   { method: "POST", path: "/test-push" },
   { method: "PUT", path: "/devices/me" },
   { method: "GET", path: "/shows" },
+  { method: "GET", path: "/follows" },
+  { method: "PUT", path: "/follows/:show" },
+  { method: "DELETE", path: "/follows/:show" },
 ] as const;
 
 type Context = { request: Request; env: Env; send: Send };
@@ -30,6 +34,9 @@ const keyedRoutes: Record<KeyedRoute, (context: Context, device: Device) => Prom
   "POST /test-push": postTestPush,
   "PUT /devices/me": putDevice,
   "GET /shows": getShows,
+  "GET /follows": getFollows,
+  "PUT /follows/:show": putFollow,
+  "DELETE /follows/:show": deleteFollow,
 };
 
 const empty = (status: number) => new Response(null, { status });
@@ -95,8 +102,33 @@ async function getShows({ request, env, send }: Context): Promise<Response> {
   return shows ? Response.json({ shows }) : empty(503);
 }
 
+/** The id in `/follows/:show`. One that doesn't decode stays as it is, so it is an unknown show. */
+function showId(request: Request): string {
+  const path = new URL(request.url).pathname;
+  const segment = path.slice(path.lastIndexOf("/") + 1);
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+async function getFollows({ env }: Context, device: Device): Promise<Response> {
+  return Response.json({ follows: await listFollows(env.DB, device.keyHash) });
+}
+
+async function putFollow({ request, env }: Context, device: Device): Promise<Response> {
+  return empty((await follow(env.DB, device.keyHash, showId(request))) ? 204 : 404);
+}
+
+async function deleteFollow({ request, env }: Context, device: Device): Promise<Response> {
+  await unfollow(env.DB, device.keyHash, showId(request));
+  return empty(204);
+}
+
 export async function handle(request: Request, env: Env, send: Send): Promise<Response> {
-  const route = `${request.method} ${new URL(request.url).pathname}`;
+  const path = new URL(request.url).pathname.replace(/^\/follows\/[^/]+$/, "/follows/:show");
+  const route = `${request.method} ${path}`;
   // Before the key check and the database, so a refused request costs neither.
   if (await isOverLimit(env, route, request)) return empty(429);
   const context = { request, env, send };

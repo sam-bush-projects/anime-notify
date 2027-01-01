@@ -6,7 +6,7 @@ spec: docs/specs/first-version.md
 
 ## Plan
 
-Reviewed 2026-12-27 by the main session. Slices 1 to 7 (slice 3 on 2026-12-29, slices 4 and 5 on 2026-12-31, slices 6 and 7 on 2027-01-01); plan each later slice before building it.
+Reviewed 2026-12-27 by the main session. Slices 1 to 7 (slice 3 on 2026-12-29, slices 4 and 5 on 2026-12-31, slices 6 to 9 on 2027-01-01); plan each later slice before building it.
 
 ### Slice 1
 
@@ -158,6 +158,47 @@ Settled before building, 2027-01-01:
 
 Decisions: search works on a phone whose push token can't be fetched. The app loads show images from `img.animeschedule.net`: "never talks to AnimeSchedule" means its API, and no token is sent. Sam approved this on 2027-01-01 (the spec's Decisions).
 
+### Slices 8 and 9
+
+Planned 2027-01-01 as one slice, at about 740 core lines, so split: slice 8 is the server and the app's calls to it, slice 9 the app.
+
+#### Slice 8
+
+AC → test:
+
+- AC-9 → `packages/server/test/follows.test.ts`: two devices each follow shows a search stored; following twice gives 204 twice and lists the show once; unfollowing twice gives 204 twice and an empty list; the other device's list stays. `KEYED_ROUTES` holds the three routes, so AC-2's test walks them.
+- AC-24 → the same file: after a search, AnimeSchedule fails; `PUT` gives 204, `GET /follows` gives exactly `{ id, title, image }`, by title, and nothing more is sent. An unknown show, and an id that doesn't decode (`%zz`), give 404 and store nothing. An id with an encoded character works.
+- AC-9 → `packages/app/test/api.test.ts`: `listFollows`, `followShow` and `unfollowShow` send the method, the encoded path and the key; another status rejects with it; a 200 without a list rejects.
+
+Files, in order:
+
+1. `packages/server/src/follows.ts`: `follow(db, keyHash, showId): Promise<boolean>` (false for an unknown show; one `INSERT … SELECT … FROM shows` statement), `unfollow(db, keyHash, showId)`, `listFollows(db, keyHash)`, ordered by title, then id.
+2. `packages/server/src/index.ts`: `GET /follows`, `PUT /follows/:show` and `DELETE /follows/:show` in `KEYED_ROUTES` and `keyedRoutes`. The router maps `/follows/<one segment>` to the `:show` path before it looks up the route. An id that doesn't decode is used as it is, so it is an unknown show.
+3. `packages/app/src/api.ts`: `Follow = Pick<Show, "id" | "title" | "image">`, `listFollows(baseUrl, deviceKey)`, `followShow(baseUrl, deviceKey, showId)`, `unfollowShow(baseUrl, deviceKey, showId)`. The bearer header is written once.
+4. Docs: both package `AGENTS.md`, root `AGENTS.md` status, `docs/setup.md` ("Slice 8 rollout": deploy only, no migration).
+
+Decisions: `GET /follows` has no `nextEpisode` until slice 10, which has the schedule; a `null` now would read as "no date yet". The routes count on `LIMIT_OTHER`. No cap on follows per device: known shows bound it.
+
+Risks: the server must be deployed before slice 9's app build.
+
+#### Slice 9
+
+AC → test, in `packages/app/test/`:
+
+- AC-25 → `my-shows.test.ts`: the logic with fake `list`, `follow` and `unfollow`, and the screen called as a function (as `credit.test.ts` does; share its `elements()` and `text()`). Notifications off: it says so, and the link calls `Linking.openSettings()`. Server not reached: it says so, and Retry loads the list again. Also: an empty list, a late answer of an older load is ignored, a failed follow keeps the list and returns its message.
+- AC-8 → `"my-shows"` in `SCREENS`. AC-7 → `search.test.ts`: `type()` with the same trimmed query searches nothing again.
+
+Files: `src/my-shows.ts` (`createMyShows({ list, follow, unfollow, onState })` with `load` and `setFollowed(show, followed)`; no React), `src/ShowRow.tsx` (picture, title, follow button; used by both screens), `src/MyShowsScreen.tsx` (no hooks), `src/SearchScreen.tsx`, `src/Screen.tsx`, `src/search.ts`, `src/App.tsx`, docs.
+
+Decisions:
+
+- One list for both screens. A successful follow or unfollow changes it at once, then loads it again, for the server's order and, later, the next episode. A failed load keeps the shows it had, with the message and Retry. A show is busy while its request runs.
+- The list loads on start, on each return to the front, and after a reset (`onReset`).
+- "Off" comes from a wrapper around `getPushToken` in `App.tsx`, so every path that reads the permission updates it: `null` means off, a token or an error means on.
+- Two tabs under the screens, opening on "My shows". Both screens stay mounted, so a search survives a switch. The test-push button moves to "My shows"; the two message lines stand above the tabs. The "off" message isn't shown twice on "My shows".
+
+Risks: seven source files, one behaviour. Keep the tests small: the cap is close.
+
 ## Slices
 
 | #   | State       | Branch                                  | PR  |
@@ -168,17 +209,18 @@ Decisions: search works on a phone whose push token can't be fetched. The app lo
 | 4   | merged      | claude/project-thread-vy7xzy            | #50 |
 | 5   | merged      | claude/registration-app-179876812429919 | #54 |
 | 6   | merged      | claude/project-thread-f4636y            | #78 |
-| 7   | in review   | claude/project-thread-us822v            |     |
-| 8   | not started |                                         |     |
+| 7   | merged      | claude/project-thread-us822v            | #79 |
+| 8   | in review   | claude/project-thread-ds6oyt            |     |
 | 9   | not started |                                         |     |
 | 10  | not started |                                         |     |
 | 11  | not started |                                         |     |
+| 12  | not started |                                         |     |
 
 ## Next session
 
-Start line: `Build slice 8 of docs/specs/first-version.md`, in a new session from latest main.
+Start line: `Build slice 9 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 7 is on `claude/project-thread-us822v`, no uncommitted files, last `pnpm check` passed, next action merge its PR, then the "Slice 7 app build" row in `docs/setup.md` on Sam's phone. Slice 8 is not planned yet: plan it first. Open follow-up: a search repeats when only a space at its end changes (Lessons).
+Now: slice 8 is on `claude/project-thread-ds6oyt`, no uncommitted files, last `pnpm check` passed, next action merge its PR, then the "Slice 8 rollout" row in `docs/setup.md`, and the "Slice 7 app build" row on Sam's phone. Slice 9 is planned. Open follow-up: a search repeats when only a space at its end changes (slice 9).
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -191,8 +233,8 @@ Lessons:
 - A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. The app calls it through `registration.request()`, which handles a 401.
 - `database_id` and the Expo project id are real and committed. The deploys recorded `0001_devices.sql`, `0002_follows.sql` and `0003_shows.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips them.
 - AnimeSchedule answers 404 to a search that matches nothing. `searchAnime()` reads that as an empty list. The cloud environment calls AnimeSchedule with its own saved token, so real responses can be fetched with `curl`. The Worker's `ANIMESCHEDULE_TOKEN` works: the slice 6 rollout was done on 2027-01-01, and a real search gave shows. A deploy must keep it, as `wrangler deploy` does.
-- `follows` exists since slice 4, with no routes. Its routes come in slice 8. Tests seed it with `follow()` in `packages/server/test/helpers.ts`.
-- Follow-up for slice 8: `createSearch().type()` searches again when the trimmed query did not change. Skip it, with a test.
+- `GET /follows` gives `{ id, title, image }` by title. Slice 10 adds `nextEpisode`. Tests seed a follow with no stored show with `follow()` in `packages/server/test/helpers.ts`; `GET /follows` leaves it out.
+- Follow-up for slice 9: `createSearch().type()` searches again when the trimmed query did not change. Skip it, with a test.
 - A new app screen: add its name to `SCREENS` in `src/Screen.tsx` and build it as `src/<Name>Screen.tsx` on `Screen`. `credit.test.ts` then covers it.
 - The app's space for the system bars is a fixed padding in `App.tsx`, checked only on a phone.
 - ESLint reports unused `_name` parameters: type a mock with `vi.fn<(a: string) => …>` instead.

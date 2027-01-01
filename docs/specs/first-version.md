@@ -165,10 +165,11 @@ Expected: one push with the show's title within 3 minutes of the time in "My sho
 | 5   | AC-3, AC-22                       | The app half: a saved key, denied permission, a changed push token, a lost key, a reinstall.                                                                                     | 400             |
 | 6   | AC-5, AC-6, AC-27                 | Show search on the server: `GET /shows`, from AnimeSchedule, with its own limit, the shared cap and the 10-minute reuse.                                                         | 335             |
 | 7   | AC-7, AC-8                        | The app's search screen, with the credit.                                                                                                                                        | 355             |
-| 8   | AC-9, AC-24, AC-25                | Following shows, and the "My shows" screen.                                                                                                                                      | 300             |
-| 9   | AC-10, AC-11, AC-12, AC-28, AC-29 | The next subtitled episode of each followed show, from the stored schedule.                                                                                                      | 380             |
-| 10  | AC-13, AC-14, AC-15, AC-16, AC-17 | Episode alerts: the alert rule and the job that runs it every minute.                                                                                                            | 350             |
-| 11  | AC-18, AC-19, AC-20               | Alerts for many people: batches, and removal of phones that uninstalled the app.                                                                                                 | 200             |
+| 8   | AC-9, AC-24                       | Following on the server: follow, unfollow and list routes, from the stored shows. With the app's functions that call them.                                                       | 260             |
+| 9   | AC-25                             | The app's "My shows" screen, and a follow button on each show in both screens.                                                                                                   | 400             |
+| 10  | AC-10, AC-11, AC-12, AC-28, AC-29 | The next subtitled episode of each followed show, from the stored schedule.                                                                                                      | 380             |
+| 11  | AC-13, AC-14, AC-15, AC-16, AC-17 | Episode alerts: the alert rule and the job that runs it every minute.                                                                                                            | 350             |
+| 12  | AC-18, AC-19, AC-20               | Alerts for many people: batches, and removal of phones that uninstalled the app.                                                                                                 | 200             |
 
 The first three slices were one. The planner estimated it at about 860 core lines, against a cap of 600. The split makes two exceptions to the usual rules:
 
@@ -229,6 +230,7 @@ Product-owner decisions, dated.
 - 2026-12-31: Sam chose to split slice 4 into a server slice (4) and an app slice (5), because together they were 824 core lines against a cap of 600, tests included. Later slices move up by one. No criterion changes.
 - 2027-01-01: proposed: split slice 6 into a server slice (6) and an app slice (7), because together they are about 690 core lines against a cap of 600. Later slices move up by one. The API table says that a search over 200 characters, AnimeSchedule's own maximum, gives 400. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 - 2027-01-01: Sam chose to let the app load show pictures straight from `img.animeschedule.net`, with no token or device key. "The app never talks to AnimeSchedule" means its API. No criterion changes.
+- 2027-01-01: proposed: split slice 8 into a server slice (8) and an app slice (9), because together they are about 740 core lines against a cap of 600. Later slices move up by one. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 
 ## Dependencies
 
