@@ -47,11 +47,17 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #138        | adapted | #65  | Node command uses `nvm.sh --no-use`, as template #147. Without the template's retro, log rows, README steps and prompt; the `retro-collect-week` spec comes with #140. |
 | #140        | adapted | #67  | Spec in its own PR (#66). AC-5 checks this repo's own PRs.                                                                                                             |
 | #141        | adapted | #68  | `reviewRounds()` turns a comment into a space, not nothing: CodeQL flags the template's form. AC-5 row has this repo's own values.                                     |
+| #144        | skipped |      | The lockfile already has `minimatch` 11.0.31 and `brace-expansion` 5.1.6, from #33.                                                                                    |
 | #145        | adapted | #69  | This repo's own AC-5 results, not the template's. Without the Portfolio port note.                                                                                     |
 | #146        | adapted | #70  | `reviewRounds()` still turns a comment into a space, as in #141. The round pattern is #150's, with its case 614: #146 misread `slice 1 round 2`.                       |
 | #147        | adapted | #72  | The Node command came with #138. The handoff names issue 40 for its last follow-up.                                                                                    |
 | #148        | adapted | #73  | The decision has this repo's date and run numbers. The `jq` row's state is this repo's own.                                                                            |
 | #149        | adapted | #74  | Without the bootstrap prompt's `open-pr` summary. The decision is reworded for this repo.                                                                              |
 | #150        | adapted | #71  | The round pattern and case 614 came with #146, so only cases 615 to 617 are new. The script keeps the space from #141.                                                 |
-| #151        | ported  |      | The two test files only.                                                                                                                                               |
+| #151        | ported  | #76  | The two test files only.                                                                                                                                               |
 | #152        | adapted | #75  | README step 3 is this repo's own. Of the bootstrap prompt, only the two skill bullets its test reads.                                                                  |
+| #153        | skipped |      | `harness-eval`, as #131.                                                                                                                                               |
+| #154        | skipped |      | `harness-eval`, as #131.                                                                                                                                               |
+| #155        | skipped |      | `harness-eval`, as #131.                                                                                                                                               |
+| #156        | skipped |      | `harness-eval`, as #131.                                                                                                                                               |
+| #157        | adapted |      | Also moves `pnpm` in `packages/app/eas.json`, which phone builds use. Keeps this repo's `overrides` and its four extra build-script entries.                           |
