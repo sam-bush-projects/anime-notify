@@ -14,23 +14,39 @@ function fakeD1() {
   for (const name of readdirSync(dir).sort()) {
     sqlite.exec(readFileSync(new URL(name, dir), "utf8"));
   }
-  const statement = (sql: string, args: SQLInputValue[]) => ({
-    bind: (...next: SQLInputValue[]) => statement(sql, next),
-    first: async (column?: string) => {
-      const row = sqlite.prepare(sql).get(...args);
-      if (!row) return null;
-      return column ? row[column] : { ...row };
-    },
-    run: async () => {
+  const statement = (sql: string, args: SQLInputValue[]) => {
+    const runNow = () => {
       const { changes } = sqlite.prepare(sql).run(...args);
       return { success: true, results: [], meta: { changes: Number(changes) } };
-    },
-    all: async () => {
-      const results = sqlite.prepare(sql).all(...args);
-      return { success: true, results: results.map((row) => ({ ...row })), meta: {} };
-    },
-  });
-  const db = { prepare: (sql: string) => statement(sql, []) } as unknown as D1Database;
+    };
+    return {
+      bind: (...next: SQLInputValue[]) => statement(sql, next),
+      first: async (column?: string) => {
+        const row = sqlite.prepare(sql).get(...args);
+        if (!row) return null;
+        return column ? row[column] : { ...row };
+      },
+      run: async () => runNow(),
+      runNow,
+      all: async () => {
+        const results = sqlite.prepare(sql).all(...args);
+        return { success: true, results: results.map((row) => ({ ...row })), meta: {} };
+      },
+    };
+  };
+  // One transaction, with no await inside, so no other statement can get into it.
+  const batch = async (statements: { runNow: () => unknown }[]) => {
+    sqlite.exec("BEGIN");
+    try {
+      const results = statements.map((each) => each.runNow());
+      sqlite.exec("COMMIT");
+      return results;
+    } catch (error) {
+      sqlite.exec("ROLLBACK");
+      throw error;
+    }
+  };
+  const db = { prepare: (sql: string) => statement(sql, []), batch } as unknown as D1Database;
   return { db, sqlite };
 }
 
@@ -72,9 +88,9 @@ export const expoOk = () => Response.json({ data: [{ status: "ok", id: "ticket-1
 
 export const ANIME_TOKEN = "anime-token-for-tests"; // credential-scan: allow
 
-export function setup(reply: () => Response = expoOk) {
+export function setup(reply: (url: string) => Response = expoOk) {
   const { db, sqlite } = fakeD1();
-  const send = vi.fn<Send>(async () => reply());
+  const send = vi.fn<Send>(async (url) => reply(url));
   const limiters = fakeLimiters();
   const env = { DB: db, ANIMESCHEDULE_TOKEN: ANIME_TOKEN, ...limiters } as unknown as Env;
   const call = (
@@ -111,5 +127,7 @@ export function setup(reply: () => Response = expoOk) {
       .all()
       .map((row) => row.show_id);
   const rows = (table: string) => sqlite.prepare(`SELECT * FROM ${table}`).all();
-  return { send, call, register, devices, follow, follows, rows };
+  /** Rows written since the database was made. */
+  const changes = () => sqlite.prepare("SELECT total_changes() AS n").get()!.n;
+  return { env, send, call, register, devices, follow, follows, rows, changes };
 }

@@ -167,9 +167,10 @@ Expected: one push with the show's title within 3 minutes of the time in "My sho
 | 7   | AC-7, AC-8                        | The app's search screen, with the credit.                                                                                                                                        | 355             |
 | 8   | AC-9, AC-24                       | Following on the server: follow, unfollow and list routes, from the stored shows. With the app's functions that call them.                                                       | 260             |
 | 9   | AC-25                             | The app's "My shows" screen, and a follow button on each show in both screens.                                                                                                   | 400             |
-| 10  | AC-10, AC-11, AC-12, AC-28, AC-29 | The next subtitled episode of each followed show, from the stored schedule.                                                                                                      | 380             |
-| 11  | AC-13, AC-14, AC-15, AC-16, AC-17 | Episode alerts: the alert rule and the job that runs it every minute.                                                                                                            | 350             |
-| 12  | AC-18, AC-19, AC-20               | Alerts for many people: batches, and removal of phones that uninstalled the app.                                                                                                 | 200             |
+| 10  | AC-10, AC-29                      | The server keeps AnimeSchedule's subtitled timetable for last, this and next week, refreshed every 15 minutes.                                                                   | 380             |
+| 11  | AC-11, AC-12, AC-28               | The next subtitled episode of each followed show in "My shows", from the stored schedule.                                                                                        | 330             |
+| 12  | AC-13, AC-14, AC-15, AC-16, AC-17 | Episode alerts: the alert rule and the job that runs it every minute.                                                                                                            | 350             |
+| 13  | AC-18, AC-19, AC-20               | Alerts for many people: batches, and removal of phones that uninstalled the app.                                                                                                 | 200             |
 
 The first three slices were one. The planner estimated it at about 860 core lines, against a cap of 600. The split makes two exceptions to the usual rules:
 
@@ -231,6 +232,7 @@ Product-owner decisions, dated.
 - 2027-01-01: proposed: split slice 6 into a server slice (6) and an app slice (7), because together they are about 690 core lines against a cap of 600. Later slices move up by one. The API table says that a search over 200 characters, AnimeSchedule's own maximum, gives 400. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 - 2027-01-01: Sam chose to let the app load show pictures straight from `img.animeschedule.net`, with no token or device key. "The app never talks to AnimeSchedule" means its API. No criterion changes.
 - 2027-01-01: proposed: split slice 8 into a server slice (8) and an app slice (9), because together they are about 740 core lines against a cap of 600. Later slices move up by one. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
+- 2027-01-01: proposed: split slice 10 into the stored schedule (10) and the next episode (11), because together they are about 690 core lines against a cap of 600. Later slices move up by one. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 
 ## Dependencies
 
