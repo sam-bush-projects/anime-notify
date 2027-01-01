@@ -120,6 +120,6 @@ Product-owner decisions, dated.
 Filled in after merge for any live-procedure criterion: date, command, result, link.
 
 - **AC-6, 2026-12-26: passed in the template**, recorded in [its PR 125](https://github.com/sam-bush-projects/ai-bootstrap/pull/125). Sam ran it in a local session, on the template's main with its PR 111 merged and the Limits row set to `1` in an uncommitted edit.
-  - **Seen:** the status line showed both limits. After a tool call the `usage-watch:` reminder arrived with the 5-hour limit at 28% and the 7-day limit at 48%, so `.claude/usage.json` had been written. Claude reported it and stopped.
+  - **Seen:** the status line showed both limits. After a tool call the `usage-watch:` reminder arrived with the 5-hour limit at 28% and the 7-day limit at 48%, so `.claude/usage.json` had been written. Claude reported it and stopped. `stop-check` blocked that first stop once, because `pnpm check` failed on that machine: its `PATH` gave Node 26, and the template needed 22 then.
   - **Not seen:** a handoff being updated. No slice was in progress, so there was none to update.
-  - **This repo, 2027-01-01:** not repeated. `.claude/settings.json`, `run.sh`, `statusline.mjs`, `usage-watch.mjs`, `lib/usage.mjs` and `scripts/core-lines.mjs` are identical to the template's at its PR 125.
+  - **This repo, 2027-01-01:** not repeated. `.claude/settings.json`, `run.sh`, `statusline.mjs`, `usage-watch.mjs`, `lib/usage.mjs`, `lib/protocol.mjs` and `scripts/core-lines.mjs` are identical to the template's at its PR 125.
