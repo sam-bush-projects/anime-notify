@@ -30,3 +30,4 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #120        | adapted | #53  | Name search from #130, which CodeQL accepts. Closes #118's gap.          |
 | #127        | adapted | #47  | `app` and `server` keep Vitest's defaults: their tests start no process. |
 | #129        | adapted | #48  | Also moves `node` in `packages/app/eas.json`, which phone builds use.    |
+| #130        | adapted |      | Without the name search, already taken in #53.                           |
