@@ -13,7 +13,9 @@ ignoredBuiltDependencies:
 # patched releases inside the same major. Remove each line once eas-cli ships it.
 overrides:
   eas-cli>node-forge: 1.6.0
-  eas-cli>ws: 8.23.1
+  eas-cli>ws: 8.23.4
+  miniflare>ws: 8.23.4
+  "@expo/cli>ws": 8.23.4
   eas-cli>semver: 7.8.6
   "@expo/eas-json>semver": 7.8.6
   eas-cli>tar: 7.5.24
