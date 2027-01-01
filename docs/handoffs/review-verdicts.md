@@ -129,16 +129,24 @@ Written and reviewed 2026-12-26 by the building session. Sam approved the behavi
 
 ## Slices
 
-| #   | State     | Branch                                 | PR  |
-| --- | --------- | -------------------------------------- | --- |
-| 1   | merged    | `claude/project-thread-ipi2rh-slice-1` | #91 |
-| 2   | merged    | `claude/project-thread-lfpcia`         | #94 |
-| 3   | merged    | `claude/project-thread-yy85o4`         | #96 |
-| 4   | in review | `claude/project-thread-f23g1d`         |     |
+| #   | State  | Branch                                 | PR   |
+| --- | ------ | -------------------------------------- | ---- |
+| 1   | merged | `claude/project-thread-ipi2rh-slice-1` | #91  |
+| 2   | merged | `claude/project-thread-lfpcia`         | #94  |
+| 3   | merged | `claude/project-thread-yy85o4`         | #96  |
+| 4   | merged | `claude/project-thread-f23g1d`         | #103 |
 
 ## Next session
 
-Start line: none. Slice 4 is the last one and leaves no live procedure. After it merges, `template-sync` ports it to the other repos, one thread per repo.
+Start line: none. All four slices are merged.
+
+Parser fix, ported from template PR #118: `scripts/pr-verdicts.mjs` now follows code blocks in lists and quotes, and comments on a bullet or in a quote. Also:
+
+- NAME and FINDING are placeholders only where the template puts them, so a verdict may use them as words.
+- A second verdict line whose name is struck through counts.
+- A name, finding or reason that starts with `<` is a placeholder, whatever its word.
+
+Known gap: a comment that opens in a quote inside a list item (`- > <!--`) does not hide the lines after it.
 
 Lessons:
 
