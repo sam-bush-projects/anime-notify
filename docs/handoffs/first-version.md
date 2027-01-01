@@ -119,7 +119,7 @@ Risks: more than 4 source files, but one behaviour on both sides of one API. `Ap
 | 2   | merged      | claude/project-thread-eta3p9            | #10 |
 | 3   | merged      | claude/project-thread-pimvy7            | #30 |
 | 4   | merged      | claude/project-thread-vy7xzy            | #50 |
-| 5   | in review   | claude/registration-app-179876812429919 |     |
+| 5   | merged      | claude/registration-app-179876812429919 | #54 |
 | 6   | not started |                                         |     |
 | 7   | not started |                                         |     |
 | 8   | not started |                                         |     |
@@ -130,7 +130,7 @@ Risks: more than 4 source files, but one behaviour on both sides of one API. `Ap
 
 Start line: `Build slice 6 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 5 is on `claude/registration-app-179876812429919`, last `pnpm check` passed, next action merge its PR, then do the "Slice 4 rollout" and "Slice 5 app build" rows in `docs/setup.md`. Slice 6 is not planned yet: plan it first.
+Now: slices 4 and 5 are merged, live and checked on Sam's phone, no uncommitted files, last `pnpm check` passed, next action plan slice 6. Open follow-ups in `App.tsx`, for slice 7: see Lessons.
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -142,8 +142,9 @@ Lessons:
 - A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`. The search limit comes with slice 6.
 - A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. The app calls it through `registration.request()`, which handles a 401.
 - `database_id` and the Expo project id are real and committed. The first deploy recorded `0001_devices.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips it.
-- Slice 6 needs the `ANIMESCHEDULE_TOKEN` secret on the server. Only a human sets it, with `wrangler secret put`.
+- Slice 6 needs the `ANIMESCHEDULE_TOKEN` secret on the server. Sam has set it on the live Worker; nobody has checked yet that the token works. A deploy must keep it, as `wrangler deploy` does.
 - `follows` exists since slice 4, with no routes. Tests seed it with `follow()` in `packages/server/test/helpers.ts`.
 - A phone whose push token can't be fetched (Expo unreachable, no Play services) doesn't register. Decide in slice 6 whether search should work there.
+- Two small gaps in `App.tsx`, to close in slice 7: the reset message stays until the app restarts, and a return to the front is skipped while another task runs.
 - ESLint reports unused `_name` parameters: type a mock with `vi.fn<(a: string) => …>` instead.
 - Before the release: Expo's template asks for `SYSTEM_ALERT_WINDOW` and storage permissions the app doesn't use. Block them in `app.json`.
