@@ -31,3 +31,6 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #127        | adapted | #47  | `app` and `server` keep Vitest's defaults: their tests start no process. |
 | #129        | adapted | #48  | Also moves `node` in `packages/app/eas.json`, which phone builds use.    |
 | #130        | adapted | #55  | Name search already in #53. Two patterns as in #133, for CodeQL.         |
+| #131        | skipped |      | `harness-eval` is the template's own experiment, not for copies.         |
+| #132        | skipped |      | `harness-eval`, as #131.                                                 |
+| #133        | adapted | #56  | Two patterns and the string block ends already in #55.                   |
