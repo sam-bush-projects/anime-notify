@@ -125,20 +125,22 @@ AC-4, once per setup. A human runs these, because agents don't deploy. `wrangler
 ```sh
 cd packages/server
 pnpm exec wrangler login
-pnpm exec wrangler d1 create anime-notify # copy the printed id into wrangler.jsonc
+pnpm exec wrangler d1 create anime-notify # first setup only, done: the id is in wrangler.jsonc
 pnpm exec wrangler d1 migrations apply anime-notify --remote
 pnpm exec wrangler deploy
 curl https://<worker-url>/health # expected: {"ok":true}
 cd ../app
 pnpm exec eas login
-pnpm exec eas init # links the app to your Expo account; commit the change to app.json
+pnpm exec eas init # first setup only, done: the id is in app.json
 pnpm exec eas env:set preview --name EXPO_PUBLIC_API_URL --value https://<worker-url> --visibility plaintext
 pnpm exec eas env:set preview --name GOOGLE_SERVICES_JSON --type file --value <path to google-services.json> --visibility secret
 pnpm exec eas credentials --platform android # upload the Firebase service account key for push (FCM V1)
-pnpm exec eas build --profile preview --platform android # install the build on the phone, then tap "Send a test push"
+EAS_NO_VCS=1 pnpm exec eas build --profile preview --platform android # install the build on the phone, then tap "Send a test push"
 ```
 
 Expected: a push titled `anime-notify` arrives within one minute.
+
+`EAS_NO_VCS=1` is needed because this repo uses SHA-256 commit ids: without it, EAS refuses the build with `"gitCommitHash" length must be 40 characters long`.
 
 AC-20, after the last slice. The secret is first needed for search (slice 5):
 
@@ -235,4 +237,5 @@ Product-owner decisions, dated.
 
 ## Live procedure results
 
-None yet.
+- AC-4, 2026-12-31: pass. Sam installed the `preview` build on an Android phone and tapped "Send a test push". The app said it was sent, and the push `anime-notify`, `Test push: alerts work.` arrived at once, with the app open (Sam's screenshot). The server was deployed on 2026-12-30 by the agent, through the Cloudflare connector, after Sam approved that one deploy. The first build failed on the SHA-256 commit id; the next one, with `EAS_NO_VCS=1`, worked.
+- AC-20: not run yet, after the last slice.

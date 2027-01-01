@@ -34,5 +34,6 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 - Only `src/push-token.ts` imports `expo-notifications`. Logic stays out of `App.tsx`, so tests run without React Native.
 - The server sends on the Android channel `episodes`. Keep that id.
 - Read `process.env.EXPO_PUBLIC_API_URL` by that literal name, or Expo does not build it into the app.
+- `eas build` needs `EAS_NO_VCS=1`: EAS refuses this repo's SHA-256 commit ids.
 - Hermes may lack `AbortSignal.timeout`.
 - Unit tests don't prove the native side or the EAS build. AC-4 (live) does.
