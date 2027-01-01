@@ -60,4 +60,7 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #154        | skipped |      | `harness-eval`, as #131.                                                                                                                                               |
 | #155        | skipped |      | `harness-eval`, as #131.                                                                                                                                               |
 | #156        | skipped |      | `harness-eval`, as #131.                                                                                                                                               |
-| #157        | adapted |      | Also moves `pnpm` in `packages/app/eas.json`, which phone builds use. Keeps this repo's `overrides` and its four extra build-script entries.                           |
+| #157        | adapted | #86  | Also moves `pnpm` in `packages/app/eas.json`, which phone builds use. Keeps this repo's `overrides` and its four extra build-script entries.                           |
+| #158        | skipped |      | `harness-eval-on-request`, part of `harness-eval`, as #131.                                                                                                            |
+| #159        | skipped |      | `harness-eval-on-request`, as #158.                                                                                                                                    |
+| #160        | adapted |      | The code and tests are the template's. The dated notes in `fast-feedback.md` name the template PR, and its Slices table says the one PR was the template's.            |
