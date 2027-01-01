@@ -6,7 +6,7 @@ spec: docs/specs/first-version.md
 
 ## Plan
 
-Reviewed 2026-12-27 by the main session. Slices 1 to 5 (slice 3 on 2026-12-29, slices 4 and 5 on 2026-12-31); plan each later slice before building it.
+Reviewed 2026-12-27 by the main session. Slices 1 to 7 (slice 3 on 2026-12-29, slices 4 and 5 on 2026-12-31, slices 6 and 7 on 2027-01-01); plan each later slice before building it.
 
 ### Slice 1
 
@@ -111,6 +111,44 @@ Decisions: the key is overwritten, not dropped first, so a failed new registrati
 
 Risks: more than 4 source files, but one behaviour on both sides of one API. `App.tsx` and the native store are proved only on a phone. Migration 0002 must be applied before this server version is deployed, and the server deployed before the new app build is installed.
 
+### Slices 6 and 7
+
+Planned 2027-01-01 as one slice, at about 690 core lines, so split: slice 6 is the server, slice 7 the app.
+
+#### Slice 6
+
+AC → test, in `packages/server/test/`:
+
+- AC-5 → `shows.test.ts`: the saved response gives id, title (English, else main), image and services; no query, `a`, `a` and 201 characters give 400 and call nothing; `86` is searched; a 500, a timeout and a body without a list give 503; the 31st search in a minute gives 429 and calls nothing.
+- AC-27 → `shows.test.ts`: after 60 calls (spread over addresses) a new search gives 503 and calls nothing, and a stored one still gives 200; 61 searches at once make 60 calls; a call frees its place after 60 seconds; a stored search is reused for 10 minutes, whatever its case and spacing, then fetched again and the old row deleted.
+- AC-6 → `animeschedule.test.ts`, one `it.each`: success, a 500 that echoes the token, a throw whose message holds it, a 302 to another host, invalid JSON. Each time the token is only in the `Authorization` header of a call to `https://animeschedule.net`, and in no URL, response or log line. A redirect is not followed. A test push in the same context doesn't carry it.
+- AC-2: `KEYED_ROUTES` is walked, so no edit.
+
+Files, in order:
+
+1. `test/fixtures/animeschedule/` with a `README.md`; `ANIMESCHEDULE_TOKEN` in the fake env of `test/helpers.ts`.
+2. `migrations/0003_shows.sql`: `shows(id TEXT PRIMARY KEY, title TEXT NOT NULL, image TEXT, services TEXT NOT NULL)`, `searches(query TEXT PRIMARY KEY, shows TEXT NOT NULL, stored_at INTEGER NOT NULL)`, `search_calls(called_at INTEGER NOT NULL)`.
+3. `src/animeschedule.ts`: `Show = { id, title, image: string | null, services: string[] }` and `searchAnime(send, token, query): Promise<Show[] | null>`, null on any failure. A 404 is an empty list: it is the answer when nothing matches (checked live 2027-01-01). Constant URL, `redirect: "manual"`, 10 s timeout. Logs a fixed text and the status only. Skips an entry with no `route` or title.
+4. `src/shows.ts`: `normalizeQuery(text)` (NFC, trim, single spaces, lower case; null under 2 or over 200 characters) and `searchShows(db, send, token, query): Promise<Show[] | null>`: stored search, then reserve a call, then call, then store the shows and the search. Reserving is one statement, `INSERT INTO search_calls SELECT … WHERE (SELECT COUNT(*) …) < 60`, so it is atomic. Expired calls and searches are deleted on the way.
+5. `src/index.ts`: `GET /shows` in `KEYED_ROUTES` and `keyedRoutes`. `src/limits.ts` and `wrangler.jsonc`: `LIMIT_SEARCH`, 30, `namespace_id` 1004.
+6. Docs: package `AGENTS.md`, root `AGENTS.md` status, `docs/setup.md` (token, migration, deploy).
+
+Decisions: a show's id is AnimeSchedule's `route`, the only id its timetable has too. The minute of the cap rolls, because a fixed one allows 120 calls across its edge. Failed calls count. "2 letters" means 2 characters, so `86` works. `shows` is never cleaned, because follows read it; AnimeSchedule's catalogue bounds it.
+
+Risks: the fake D1 runs statements one at a time, so it doesn't prove D1's concurrency. Check one real search after the deploy.
+
+#### Slice 7
+
+AC → test, in `packages/app/test/`:
+
+- AC-7 → `search.test.ts` (fake timers): typing quickly sends one search, for the last query; an older answer that arrives late is ignored; loading, results, empty and error are separate; under 2 characters goes back to idle and sends nothing; retry repeats the last query. `api.test.ts`: `searchShows` sends the encoded query with the key.
+- AC-8 → `credit.test.ts`: `it.each` over `SCREENS`, with `vi.mock("react-native")`; `Screen` is called as a function and its elements hold the credit and the exact link. Slice 8 adds `"my-shows"` to `SCREENS`, which the same test then covers.
+- AC-3 → `registration.test.ts`: `request()` registers without a token when the push token can't be fetched, and a later start sends it.
+
+Files: `src/api.ts` (`searchShows`), `src/search.ts` (`createSearch({ search, onState, delayMs = 400 })` with `type`, `retry`, `stop`; no React), `src/registration.ts`, `src/Screen.tsx` (`SCREENS`, title, footer; no hooks), `src/SearchScreen.tsx`, `src/App.tsx` (the test-push button stays, above the footer), docs.
+
+Decisions: search works on a phone whose push token can't be fetched. The app loads show images from `img.animeschedule.net`: "never talks to AnimeSchedule" is read as its API, and no token is sent. Say so in the PR, so Sam can object.
+
 ## Slices
 
 | #   | State       | Branch                                  | PR  |
@@ -120,17 +158,18 @@ Risks: more than 4 source files, but one behaviour on both sides of one API. `Ap
 | 3   | merged      | claude/project-thread-pimvy7            | #30 |
 | 4   | merged      | claude/project-thread-vy7xzy            | #50 |
 | 5   | merged      | claude/registration-app-179876812429919 | #54 |
-| 6   | not started |                                         |     |
+| 6   | in review   | claude/project-thread-f4636y            |     |
 | 7   | not started |                                         |     |
 | 8   | not started |                                         |     |
 | 9   | not started |                                         |     |
 | 10  | not started |                                         |     |
+| 11  | not started |                                         |     |
 
 ## Next session
 
-Start line: `Build slice 6 of docs/specs/first-version.md`, in a new session from latest main.
+Start line: `Build slice 7 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slices 4 and 5 are merged, live and checked on Sam's phone, no uncommitted files, last `pnpm check` passed, next action plan slice 6. Open follow-ups in `App.tsx`, for slice 7: see Lessons.
+Now: slice 6 is on `claude/project-thread-f4636y`, no uncommitted files, last `pnpm check` passed, next action Sam merges its PR (it has a migration), then the "Slice 6 rollout" row in `docs/setup.md`. Slice 7 is planned. Open follow-ups in `App.tsx`, for slice 7: see Lessons.
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -139,12 +178,11 @@ Lessons:
 - Root `AGENTS.md` is at its size limit: shorten something before adding a line.
 - `pnpm slice:size` counts tests. Slices 4 and 5 were planned as one at 300 lines: the source fitted, but the tests took it past 800. Plan the tests inside the cap.
 - A PR with a migration is never queued by an agent: Sam merges it.
-- A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`. The search limit comes with slice 6.
+- A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`.
 - A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. The app calls it through `registration.request()`, which handles a 401.
 - `database_id` and the Expo project id are real and committed. The deploys recorded `0001_devices.sql` and `0002_follows.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips them.
-- Slice 6 needs the `ANIMESCHEDULE_TOKEN` secret on the server. Sam has set it on the live Worker; nobody has checked yet that the token works. A deploy must keep it, as `wrangler deploy` does.
-- `follows` exists since slice 4, with no routes. Tests seed it with `follow()` in `packages/server/test/helpers.ts`.
-- A phone whose push token can't be fetched (Expo unreachable, no Play services) doesn't register. Decide in slice 6 whether search should work there.
+- AnimeSchedule answers 404 to a search that matches nothing. `searchAnime()` reads that as an empty list. The cloud environment calls AnimeSchedule with its own saved token, so real responses can be fetched with `curl`. The Worker's `ANIMESCHEDULE_TOKEN` is set, but not tested until the slice 6 rollout. A deploy must keep it, as `wrangler deploy` does.
+- `follows` exists since slice 4, with no routes. Its routes come in slice 8. Tests seed it with `follow()` in `packages/server/test/helpers.ts`.
 - Two small gaps in `App.tsx`, to close in slice 7: the reset message stays until the app restarts, and a return to the front is skipped while another task runs.
 - ESLint reports unused `_name` parameters: type a mock with `vi.fn<(a: string) => …>` instead.
 - Before the release: Expo's template asks for `SYSTEM_ALERT_WINDOW` and storage permissions the app doesn't use. Block them in `app.json`.

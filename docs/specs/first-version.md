@@ -48,7 +48,7 @@ People who watch subtitled anime have to check streaming sites to learn whether 
 | `POST /devices`          | 201 `{ deviceKey }`; 400 for a value that is not an Expo push token, or a body over 1,024 bytes    |
 | `PUT /devices/me`        | 204, and the push token is replaced; 400 as above                                                  |
 | `POST /test-push`        | 202, and one push to that device; 409 when it has no push token; 502 when Expo fails or refuses it |
-| `GET /shows?q=`          | 200 `{ shows }`: id, title, image and streaming services; 400 under 2 letters                      |
+| `GET /shows?q=`          | 200 `{ shows }`: id, title, image and streaming services; 400 under 2 letters or over 200          |
 | `GET /follows`           | 200 `{ follows }`: each show with its title, image and next subtitled episode, or `null`           |
 | `PUT /follows/<show>`    | 204; following twice changes nothing; 404 for a show the server doesn't know                       |
 | `DELETE /follows/<show>` | 204; unfollowing a show that is not followed changes nothing                                       |
@@ -163,11 +163,12 @@ Expected: one push with the show's title within 3 minutes of the time in "My sho
 | 3   | AC-4                              | A minimal app that registers the phone and has the "Send a test push" button, with a unit test of its two server calls. The first deploy, on a real phone, proves the push path. | 350             |
 | 4   | AC-23                             | The server half of registration: `PUT /devices/me`, and a replaced phone loses its follows. With the app's function that calls the new route, and the server tests of AC-22.     | 300             |
 | 5   | AC-3, AC-22                       | The app half: a saved key, denied permission, a changed push token, a lost key, a reinstall.                                                                                     | 400             |
-| 6   | AC-5, AC-6, AC-7, AC-8, AC-27     | Show search, from AnimeSchedule to the search screen, with the credit.                                                                                                           | 390             |
-| 7   | AC-9, AC-24, AC-25                | Following shows, and the "My shows" screen.                                                                                                                                      | 300             |
-| 8   | AC-10, AC-11, AC-12, AC-28, AC-29 | The next subtitled episode of each followed show, from the stored schedule.                                                                                                      | 380             |
-| 9   | AC-13, AC-14, AC-15, AC-16, AC-17 | Episode alerts: the alert rule and the job that runs it every minute.                                                                                                            | 350             |
-| 10  | AC-18, AC-19, AC-20               | Alerts for many people: batches, and removal of phones that uninstalled the app.                                                                                                 | 200             |
+| 6   | AC-5, AC-6, AC-27                 | Show search on the server: `GET /shows`, from AnimeSchedule, with its own limit, the shared cap and the 10-minute reuse.                                                         | 335             |
+| 7   | AC-7, AC-8                        | The app's search screen, with the credit.                                                                                                                                        | 355             |
+| 8   | AC-9, AC-24, AC-25                | Following shows, and the "My shows" screen.                                                                                                                                      | 300             |
+| 9   | AC-10, AC-11, AC-12, AC-28, AC-29 | The next subtitled episode of each followed show, from the stored schedule.                                                                                                      | 380             |
+| 10  | AC-13, AC-14, AC-15, AC-16, AC-17 | Episode alerts: the alert rule and the job that runs it every minute.                                                                                                            | 350             |
+| 11  | AC-18, AC-19, AC-20               | Alerts for many people: batches, and removal of phones that uninstalled the app.                                                                                                 | 200             |
 
 The first three slices were one. The planner estimated it at about 860 core lines, against a cap of 600. The split makes two exceptions to the usual rules:
 
@@ -226,6 +227,7 @@ Product-owner decisions, dated.
 - 2026-12-27: split slice 1 into three (server, request limits, app), with the two exceptions under Slices. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 - 2026-12-29: proposed with slice 3: the API table lists the 1,024-byte body limit and the 502 answer the server already has, and AC-4 uses a `preview` build with the server address built in, so no computer has to run Expo. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 - 2026-12-31: Sam chose to split slice 4 into a server slice (4) and an app slice (5), because together they were 824 core lines against a cap of 600, tests included. Later slices move up by one. No criterion changes.
+- 2027-01-01: proposed: split slice 6 into a server slice (6) and an app slice (7), because together they are about 690 core lines against a cap of 600. Later slices move up by one. The API table says that a search over 200 characters, AnimeSchedule's own maximum, gives 400. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 
 ## Dependencies
 

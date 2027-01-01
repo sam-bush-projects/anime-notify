@@ -1,6 +1,6 @@
 # packages/server
 
-The HTTP API: a Cloudflare Worker with a D1 database. It registers phones, replaces their push tokens, sends a test push through Expo and limits requests per address.
+The HTTP API: a Cloudflare Worker with a D1 database. It registers phones, replaces their push tokens, searches shows on AnimeSchedule, sends a test push through Expo and limits requests per address.
 
 ## Commands
 
@@ -13,27 +13,33 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 
 ## Map
 
-| Path                | What it is                                                              |
-| ------------------- | ----------------------------------------------------------------------- |
-| `src/index.ts`      | Worker entry: `handle()`, the routes, `KEYED_ROUTES` (one key check).   |
-| `src/device-key.ts` | Device key, its hash, the Expo push token check.                        |
-| `src/devices.ts`    | `register()`, `findDevice()`, `replacePushToken()`.                     |
-| `src/limits.ts`     | `isOverLimit()`: one limiter per request, by route and address.         |
-| `src/push.ts`       | `Send`, `sendPush()`: one Expo request for an array of messages.        |
-| `migrations/`       | D1 schema, applied in name order.                                       |
-| `test/helpers.ts`   | Fake D1 (real migrations) and limiters (`wrangler.jsonc`); fake `send`. |
+| Path                   | What it is                                                              |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `src/index.ts`         | Worker entry: `handle()`, the routes, `KEYED_ROUTES` (one key check).   |
+| `src/device-key.ts`    | Device key, its hash, the Expo push token check.                        |
+| `src/devices.ts`       | `register()`, `findDevice()`, `replacePushToken()`.                     |
+| `src/shows.ts`         | `normalizeQuery()`, `searchShows()`: 10-minute reuse, shared call cap.  |
+| `src/animeschedule.ts` | `searchAnime()`: the only call to AnimeSchedule, and `Show`.            |
+| `src/limits.ts`        | `isOverLimit()`: one limiter per request, by route and address.         |
+| `src/push.ts`          | `Send`, `sendPush()`: one Expo request for an array of messages.        |
+| `migrations/`          | D1 schema, applied in name order.                                       |
+| `test/helpers.ts`      | Fake D1 (real migrations) and limiters (`wrangler.jsonc`); fake `send`. |
+| `test/fixtures/`       | AnimeSchedule responses; see the README there.                          |
 
 ## Specs
 
 - `docs/specs/first-version.md`, slice 1 → `test/devices.test.ts` (AC-1), `test/test-push.test.ts` (AC-2)
 - `docs/specs/first-version.md`, slice 2 → `test/limits.test.ts` (AC-21, AC-26)
 - `docs/specs/first-version.md`, slice 4 → `test/devices.test.ts` (AC-22, AC-23)
+- `docs/specs/first-version.md`, slice 6 → `test/shows.test.ts` (AC-5, AC-27), `test/animeschedule.test.ts` (AC-6)
 
 ## Gotchas
 
 - Every request counts against one limit, before the key check. A route with its own limit goes in `src/limits.ts`, its number in `wrangler.jsonc`. Cloudflare counts per location, approximately.
 - A new route that needs a key goes in `KEYED_ROUTES`, which AC-2's test walks.
 - Import types from `@cloudflare/workers-types` by name. No `Buffer`, `process` or `node:` in `src/`.
-- `follows` rows cascade when a device is deleted or replaced. The follow routes come in slice 7.
+- `follows` rows cascade when a device is deleted or replaced. The follow routes come in slice 8.
+- Call AnimeSchedule only through `searchAnime()`. The token (`ANIMESCHEDULE_TOKEN`, a Worker secret) goes in its header only. Log a fixed text and the status. A 404 means that nothing matched.
+- Take time from `Date.now()` and bind it: SQLite's clock ignores the tests' fake one.
 - Call Expo only through `sendPush()`. Never log Expo's message or a push token.
 - The D1 fake does not prove D1's own limits or behaviour, and the fake `send` does not prove Expo delivers. AC-4 (live) does.
