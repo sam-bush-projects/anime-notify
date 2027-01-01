@@ -47,4 +47,5 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #138        | adapted | #65  | Node command uses `nvm.sh --no-use`, as template #147. Without the template's retro, log rows, README steps and prompt; the `retro-collect-week` spec comes with #140. |
 | #140        | adapted | #67  | Spec in its own PR (#66). AC-5 checks this repo's own PRs.                                                                                                             |
 | #141        | adapted | #68  | `reviewRounds()` turns a comment into a space, not nothing: CodeQL flags the template's form. AC-5 row has this repo's own values.                                     |
-| #145        | adapted |      | This repo's own AC-5 results, not the template's. Without the Portfolio port note.                                                                                     |
+| #145        | adapted | #69  | This repo's own AC-5 results, not the template's. Without the Portfolio port note.                                                                                     |
+| #146        | adapted |      | `reviewRounds()` still turns a comment into a space, as in #141. The round pattern is #150's, with its case 614: #146 misread `slice 1 round 2`.                       |
