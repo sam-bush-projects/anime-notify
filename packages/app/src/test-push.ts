@@ -5,7 +5,7 @@ type Register = () => Promise<"allowed" | "denied">;
 const OFF = "Notifications are off. Turn them on in your phone's settings.";
 const OFFLINE = "Can't reach the server. Check your connection and try again.";
 
-function failureMessage(error: unknown): string {
+export function failureMessage(error: unknown): string {
   // Fetching the push token calls Expo first, so an offline phone fails there.
   if ((error as { code?: unknown } | null)?.code === "ERR_NOTIFICATIONS_NETWORK_ERROR") {
     return OFFLINE;
@@ -14,6 +14,7 @@ function failureMessage(error: unknown): string {
     if (error.status === undefined) return OFFLINE;
     if (error.status === 429) return "Too many tries. Wait a minute, then try again.";
     if (error.status === 502) return "The server could not send the push. Try again.";
+    if (error.status === 503) return "Search is not available right now. Try again in a minute.";
   }
   return "Something went wrong. Try again.";
 }

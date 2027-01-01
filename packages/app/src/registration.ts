@@ -37,6 +37,9 @@ export function createRegistration(deps: Deps) {
     return deviceKey;
   }
 
+  /** For a request: a phone whose push token can't be fetched registers without one. */
+  const tokenIfAny = () => deps.getPushToken(false).catch(() => null);
+
   /** Registers once, then sends the push token when it changed. */
   function register(ask: boolean): Promise<"allowed" | "denied"> {
     return inTurn(async () => {
@@ -61,7 +64,7 @@ export function createRegistration(deps: Deps) {
   async function request<T>(call: (deviceKey: string) => Promise<T>): Promise<T> {
     const used = await inTurn(async () => {
       const stored = await deps.load();
-      return stored ? stored.deviceKey : registerNew(await deps.getPushToken(false));
+      return stored ? stored.deviceKey : registerNew(await tokenIfAny());
     });
     try {
       return await call(used);
@@ -72,7 +75,7 @@ export function createRegistration(deps: Deps) {
       const stored = await deps.load();
       // Another request may have replaced the key already.
       if (stored && stored.deviceKey !== used) return stored.deviceKey;
-      return registerAfterReset(await deps.getPushToken(false));
+      return registerAfterReset(await tokenIfAny());
     });
     return call(next);
   }

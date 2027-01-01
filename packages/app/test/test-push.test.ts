@@ -61,4 +61,10 @@ describe("first-version", () => {
   it.each(failures)("AC-3: registration failing with %s shows %s", async (error, message) => {
     await expect(runRegistration(() => Promise.reject(error))).resolves.toBe(message);
   });
+
+  it("AC-7: a 503 says that search is not available", async () => {
+    await expect(runRegistration(() => Promise.reject(new ApiError(503)))).resolves.toBe(
+      "Search is not available right now. Try again in a minute.",
+    );
+  });
 });

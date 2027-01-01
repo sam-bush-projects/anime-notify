@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, registerDevice, sendTestPush, updatePushToken } from "../src/api";
+import { ApiError, registerDevice, searchShows, sendTestPush, updatePushToken } from "../src/api";
 
 const base = "https://api.example.test";
 const answer = (status: number, body: unknown = {}) =>
@@ -82,5 +82,26 @@ describe("first-version", () => {
 
   it.each([{}, { deviceKey: 7 }])("AC-4: rejects a 201 with the body %j", async (body) => {
     await expectApiError(registerDevice(base, "token", answer(201, body)));
+  });
+
+  it.each([base, `${base}/`])(
+    "AC-7: searches with the encoded query and key, at %s",
+    async (url) => {
+      const shows = [{ id: "a", title: "A", image: null, services: ["Crunchyroll"] }];
+      const get = answer(200, { shows });
+      await expect(searchShows(url, "key", "re:zero & 100%", get)).resolves.toEqual(shows);
+      const [to, init] = get.mock.calls[0]!;
+      expect(String(to)).toBe(`${base}/shows?q=re%3Azero%20%26%20100%25`);
+      expect(init?.method ?? "GET").toBe("GET");
+      expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer key");
+    },
+  );
+
+  it.each([401, 429, 503])("AC-7: searchShows rejects status %i", async (status) => {
+    await expectApiError(searchShows(base, "key", "frieren", answer(status)), status);
+  });
+
+  it("AC-7: searchShows rejects a 200 without a list of shows", async () => {
+    await expectApiError(searchShows(base, "key", "frieren", answer(200)));
   });
 });

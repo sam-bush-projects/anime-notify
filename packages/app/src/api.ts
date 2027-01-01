@@ -1,3 +1,5 @@
+export type Show = { id: string; title: string; image: string | null; services: string[] };
+
 /** A failed server call. `status` is missing when no usable answer came. */
 export class ApiError extends Error {
   readonly status: number | undefined;
@@ -73,4 +75,20 @@ export function sendTestPush(
 ): Promise<void> {
   const init = { method: "POST", headers: { Authorization: `Bearer ${deviceKey}` } };
   return request(endpoint(baseUrl, "/test-push"), init, 202, async () => {}, fetcher);
+}
+
+export function searchShows(
+  baseUrl: string,
+  deviceKey: string,
+  query: string,
+  fetcher: typeof fetch = fetch,
+): Promise<Show[]> {
+  const init = { headers: { Authorization: `Bearer ${deviceKey}` } };
+  const read = async (response: Response) => {
+    const { shows } = (await response.json()) as { shows?: unknown };
+    if (!Array.isArray(shows)) throw new ApiError();
+    return shows as Show[];
+  };
+  const url = endpoint(baseUrl, `/shows?q=${encodeURIComponent(query)}`);
+  return request(url, init, 200, read, fetcher);
 }
