@@ -134,7 +134,7 @@ Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, 
 Lessons:
 
 - Root `AGENTS.md` is at its size limit: shorten something before adding a line.
-- `pnpm slice:size` counts tests. Slice 4's source was near its estimate of 300, but tests took it to 812 lines. Plan the tests inside the cap.
+- `pnpm slice:size` counts tests. Slice 4's source was near its estimate of 300, but tests took it past 800 lines. Plan the tests inside the cap.
 - A PR with a migration is never queued by an agent: Sam merges it.
 - A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`. The search limit comes with slice 5.
 - A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. In the app, call it through `registration.request()`, which handles a 401.

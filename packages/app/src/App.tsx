@@ -75,8 +75,7 @@ export function App() {
       >
         <Text style={styles.buttonText}>Send a test push</Text>
       </Pressable>
-      {/* Always rendered, so a screen reader hears a message change. */}
-      {/* Its own line, so a later message doesn't hide it. */}
+      {/* Two lines, so a message never hides the reset. Always rendered, for screen readers. */}
       <Text accessibilityLiveRegion="polite" style={styles.message}>
         {reset}
       </Text>
