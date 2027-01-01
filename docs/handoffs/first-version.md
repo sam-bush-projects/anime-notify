@@ -169,7 +169,7 @@ Decisions: search works on a phone whose push token can't be fetched. The app lo
 
 Start line: `Build slice 7 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 6 is on `claude/project-thread-f4636y`, no uncommitted files, last `pnpm check` passed, next action Sam merges its PR (it has a migration), then the "Slice 6 rollout" row in `docs/setup.md`. Slice 7 is planned.
+Now: slice 6 is on `claude/project-thread-f4636y`, no uncommitted files, last `pnpm check` passed, next action Sam merges its PR (it has a migration), then the "Slice 6 rollout" row in `docs/setup.md`. Slice 7 is planned. Open follow-ups in `App.tsx`, for slice 7: see Lessons.
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -180,8 +180,9 @@ Lessons:
 - A PR with a migration is never queued by an agent: Sam merges it.
 - A new route with its own limit needs an entry in `src/limits.ts` and in `ratelimits` in `wrangler.jsonc`, with a new `namespace_id`.
 - A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. The app calls it through `registration.request()`, which handles a 401.
-- `database_id` and the Expo project id are real and committed. The first deploy recorded `0001_devices.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips it.
-- AnimeSchedule answers 404 to a search that matches nothing. `searchAnime()` reads that as an empty list. The cloud environment calls AnimeSchedule with its own saved token, so real responses can be fetched with `curl`. The value of the Worker's `ANIMESCHEDULE_TOKEN` is not tested.
+- `database_id` and the Expo project id are real and committed. The deploys recorded `0001_devices.sql` and `0002_follows.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips them.
+- AnimeSchedule answers 404 to a search that matches nothing. `searchAnime()` reads that as an empty list. The cloud environment calls AnimeSchedule with its own saved token, so real responses can be fetched with `curl`. The Worker's `ANIMESCHEDULE_TOKEN` is set, but not tested until the slice 6 rollout. A deploy must keep it, as `wrangler deploy` does.
 - `follows` exists since slice 4, with no routes. Its routes come in slice 8. Tests seed it with `follow()` in `packages/server/test/helpers.ts`.
+- Two small gaps in `App.tsx`, to close in slice 7: the reset message stays until the app restarts, and a return to the front is skipped while another task runs.
 - ESLint reports unused `_name` parameters: type a mock with `vi.fn<(a: string) => …>` instead.
 - Before the release: Expo's template asks for `SYSTEM_ALERT_WINDOW` and storage permissions the app doesn't use. Block them in `app.json`.
