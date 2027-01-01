@@ -121,7 +121,7 @@ A spec stays `approved (… pending after merge)` until these are recorded in it
 | refactor-step          | AC-8        | The next slice built with `/implement-spec`, after slice 1 merges                 | done in the template 2026-12-25                                     |
 | approval-rules         | AC-5        | The next approved spec built in a cloud thread, after merge                       | pending                                                             |
 | retro-collect-accuracy | AC-5        | `pnpm retro:collect --since 2026-12-13` after merge, `gh` signed in               | done in the template 2026-12-26                                     |
-| commit-conventions     | AC-7        | The Require `pr-title` row (above), then a draft PR with a bad title, after merge | pending                                                             |
+| commit-conventions     | AC-7        | The Require `pr-title` row (above), then a draft PR with a bad title, after merge | done in the template 2026-12-26 (PR 122)                            |
 | usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge. `check` is red at 1: restore it    | pending                                                             |
 | template-setup         | AC-5        | `pnpm setup:check --no-template` where `gh` is signed in, after merge             | done 2026-12-27: 5 ok, 0 fail, exit 0                               |
 | first-version          | AC-4        | The "First version accounts" rows, after slice 3 merges                           | done 2026-12-31                                                     |
