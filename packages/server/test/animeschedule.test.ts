@@ -1,15 +1,23 @@
 import { inspect } from "node:util";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import worker from "../src/index.js";
 import { ANIME_TOKEN, setup } from "./helpers.js";
 
 const PUSH = "ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]";
 const leak = `bad token ${ANIME_TOKEN}`;
 
 describe("first-version", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it.each([
-    ["succeeds", 200, () => Response.json({ anime: [] })],
+    [
+      "succeeds",
+      200,
+      (url: string) => Response.json(url.includes("/timetables/") ? [] : { anime: [] }),
+    ],
     ["answers 500 and echoes the token", 503, () => new Response(leak, { status: 500 })],
     [
       "throws with the token in the message",
@@ -28,7 +36,7 @@ describe("first-version", () => {
     const logs = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
       vi.spyOn(console, level).mockImplementation(() => {}),
     );
-    const { call, register, send } = setup(reply);
+    const { env, call, register, send, rows } = setup(reply);
     const auth = `Bearer ${await register(PUSH)}`;
     const response = await call("GET", "/shows?q=frieren", { auth });
     expect(response.status).toBe(status);
@@ -47,6 +55,20 @@ describe("first-version", () => {
     await call("POST", "/test-push", { auth });
     expect(send).toHaveBeenCalledTimes(2);
     expect(inspect(send.mock.calls[1], { depth: 9 })).not.toContain(ANIME_TOKEN);
+    // The timetable refresh gets the same answers.
+    vi.stubGlobal("fetch", send);
+    await worker.scheduled({ scheduledTime: Date.parse("2027-01-01T12:00:00Z") }, env);
+    const refresh = send.mock.calls.slice(2);
+    expect(refresh).toHaveLength(3);
+    for (const [to, options] of refresh) {
+      expect(to).toMatch(/^https:\/\/animeschedule\.net\/api\/v3\/timetables\/sub\?/);
+      expect(to).not.toContain(ANIME_TOKEN);
+      expect(new Headers(options.headers as Record<string, string>).get("Authorization")).toBe(
+        `Bearer ${ANIME_TOKEN}`,
+      );
+      expect(options.redirect).toBe("manual");
+    }
+    expect(inspect(rows("timetable"), { depth: 9 })).not.toContain(ANIME_TOKEN);
     const logged = logs.flatMap((spy) => spy.mock.calls);
     expect(inspect(logged, { depth: 9 })).not.toContain(ANIME_TOKEN);
   });
