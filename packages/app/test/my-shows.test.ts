@@ -179,9 +179,14 @@ describe("first-version", () => {
       { ...a, nextEpisode: next },
       { ...b, nextEpisode: null },
     ];
-    const { shown } = screen({ shows });
-    expect(shown).toContain(nextEpisodeText(next));
-    expect(shown).toContain(NO_DATE);
+    vi.stubEnv("TZ", "America/Denver"); // The phone's zone.
+    try {
+      const { shown } = screen({ shows });
+      expect(spaces(shown)).toContain("Episode 13: Fri, Jan 8, 6:00 PM");
+      expect(shown).toContain(NO_DATE);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("AC-12: a show just followed has no episode line until the list loads", async () => {
