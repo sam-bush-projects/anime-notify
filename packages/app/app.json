@@ -5,8 +5,19 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "platforms": ["android"],
-    "android": { "package": "com.sambushprojects.animenotify" },
-    "plugins": ["expo-notifications", "expo-secure-store"],
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.sambushprojects.animenotify",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#1a5fb4"
+      }
+    },
+    "plugins": [
+      ["expo-notifications", { "icon": "./assets/notification.png", "color": "#1a5fb4" }],
+      "expo-secure-store"
+    ],
     "extra": { "eas": { "projectId": "432f3e96-57fd-4565-b2f2-73e874cccb1b" } }
   }
 }
