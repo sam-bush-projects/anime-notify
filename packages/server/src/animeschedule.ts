@@ -2,7 +2,22 @@ import type { Send } from "./push.js";
 
 export type Show = { id: string; title: string; image: string | null; services: string[] };
 
+/** One line of the subtitled timetable. Times are in milliseconds. */
+export type TimetableEntry = {
+  showId: string;
+  firstEpisode: number;
+  lastEpisode: number;
+  airsAt: number;
+  airType: string;
+  status: string;
+  delayedFrom: number;
+  delayedUntil: number;
+};
+
 const SEARCH_URL = "https://animeschedule.net/api/v3/anime";
+const TIMETABLE_URL = "https://animeschedule.net/api/v3/timetables/sub";
+// What AnimeSchedule sends for a date that isn't set.
+const NO_DATE = Date.parse("0001-01-01T00:00:00Z");
 const IMAGE_URL = "https://img.animeschedule.net/production/assets/public/img/";
 
 // The response is not ours: a wrong type reads as missing.
@@ -25,30 +40,81 @@ function toShow(entry: unknown): Show[] {
   return [{ id, title: name, image, services: [...new Set(services)] }];
 }
 
-/** One search call. Null on any failure. Never log the token or AnimeSchedule's text. */
-export async function searchAnime(
-  send: Send,
-  token: string,
-  query: string,
-): Promise<Show[] | null> {
+/** The entry, or nothing when it has no `route`, episode number or readable date. */
+function toTimetableEntry(entry: unknown): TimetableEntry[] {
+  const raw = object(entry);
+  const showId = text(raw.route);
+  const lastEpisode = raw.episodeNumber;
+  const airsAt = Date.parse(text(raw.episodeDate));
+  if (!showId || typeof lastEpisode !== "number" || Number.isNaN(airsAt)) return [];
+  // Only an entry that covers several episodes names its first one.
+  const first = raw.subtractedEpisodeNumber;
+  const date = (value: unknown) => Date.parse(text(value)) || NO_DATE;
+  return [
+    {
+      showId,
+      firstEpisode: typeof first === "number" ? first : lastEpisode,
+      lastEpisode,
+      airsAt,
+      airType: text(raw.airType),
+      status: text(raw.airingStatus),
+      delayedFrom: date(raw.delayedFrom),
+      delayedUntil: date(raw.delayedUntil),
+    },
+  ];
+}
+
+/**
+ * One call. `body` is the JSON of a 2xx answer, else undefined. Never log the token or
+ * AnimeSchedule's text.
+ */
+async function request(send: Send, token: string, url: string) {
   let status: number | undefined;
+  let body: unknown;
   try {
-    const response = await send(`${SEARCH_URL}?q=${encodeURIComponent(query)}`, {
+    const response = await send(url, {
       headers: { Authorization: `Bearer ${token}` },
       // A redirect could take the token to another host.
       redirect: "manual",
       signal: AbortSignal.timeout(10_000),
     });
     status = response.status;
-    // Its answer to a search that matches nothing.
-    if (status === 404) return [];
-    if (response.ok) {
-      const { anime } = object(await response.json());
-      if (Array.isArray(anime)) return anime.flatMap(toShow);
-    }
+    if (response.ok) body = await response.json();
   } catch {
-    // Logged below, without the error: its message could hold the token.
+    // The caller logs, without the error: its message could hold the token.
   }
+  return { status, body };
+}
+
+/** One search call. Null on any failure. */
+export async function searchAnime(
+  send: Send,
+  token: string,
+  query: string,
+): Promise<Show[] | null> {
+  const url = `${SEARCH_URL}?q=${encodeURIComponent(query)}`;
+  const { status, body } = await request(send, token, url);
+  // Its answer to a search that matches nothing.
+  if (status === 404) return [];
+  const { anime } = object(body);
+  if (Array.isArray(anime)) return anime.flatMap(toShow);
   console.error("AnimeSchedule search failed", status);
+  return null;
+}
+
+/** One week of the subtitled timetable, in UTC. Null on any failure. */
+export async function fetchTimetable(
+  send: Send,
+  token: string,
+  { year, week }: { year: number; week: number },
+): Promise<TimetableEntry[] | null> {
+  const url = `${TIMETABLE_URL}?year=${year}&week=${week}&tz=UTC`;
+  const { status, body } = await request(send, token, url);
+  if (Array.isArray(body)) {
+    const entries = body.flatMap(toTimetableEntry);
+    // Entries but none readable means the format changed: don't empty the week.
+    if (entries.length > 0 || body.length === 0) return entries;
+  }
+  console.error("AnimeSchedule timetable failed", status);
   return null;
 }

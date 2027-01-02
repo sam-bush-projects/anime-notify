@@ -1,0 +1,74 @@
+[
+  {
+    "title": "Xing Men",
+    "route": "xingmen",
+    "romaji": "Xing Men",
+    "english": "Star Gate",
+    "native": "星门",
+    "delayedFrom": "0001-01-01T00:00:00Z",
+    "delayedUntil": "0001-01-01T00:00:00Z",
+    "status": "Ongoing",
+    "episodeDate": "2027-01-07T02:01:00Z",
+    "episodeNumber": 4,
+    "subtractedEpisodeNumber": 3,
+    "episodes": 15,
+    "lengthMin": 19,
+    "donghua": true,
+    "airType": "sub",
+    "mediaTypes": [
+      {
+        "name": "ONA (Chinese)",
+        "route": "ona-chinese"
+      }
+    ],
+    "imageVersionRoute": "anime/jpg/default/xingmen-7e965e146bdd0d364fd8ef15290631e8.jpg",
+    "streams": [
+      {
+        "platform": "apple",
+        "url": "link.apple/FyaBWM3Svo",
+        "name": "Apple TV"
+      },
+      {
+        "platform": "crunchyroll",
+        "url": "www.crunchyroll.com/series/GT00384012",
+        "name": "Crunchyroll"
+      }
+    ],
+    "airingStatus": "unaired"
+  },
+  {
+    "title": "Keroro Gunsou☆",
+    "route": "keroro-gunsou-2026",
+    "romaji": "Keroro Gunsou☆",
+    "english": "KERORO☆",
+    "native": "ケロロ軍曹☆",
+    "delayedFrom": "2026-12-26T00:00:00Z",
+    "delayedUntil": "2027-01-09T00:00:00Z",
+    "status": "Delayed",
+    "episodeDate": "2027-01-09T01:00:00Z",
+    "episodeNumber": 13,
+    "lengthMin": 23,
+    "donghua": false,
+    "airType": "sub",
+    "mediaTypes": [
+      {
+        "name": "TV",
+        "route": "tv"
+      }
+    ],
+    "imageVersionRoute": "anime/jpg/default/keroro-gunsou-2026-7594ec883b8dbaafd0c8120eca50e923.jpg",
+    "streams": [
+      {
+        "platform": "apple",
+        "url": "apple.co/4j8mbDw",
+        "name": "Apple TV"
+      },
+      {
+        "platform": "crunchyroll",
+        "url": "www.crunchyroll.com/series/GT00383995/keroro",
+        "name": "Crunchyroll"
+      }
+    ],
+    "airingStatus": "unaired"
+  }
+]

@@ -11,6 +11,8 @@
       "migrations_dir": "migrations",
     },
   ],
+  // The timetable refresh (src/schedule.ts).
+  "triggers": { "crons": ["*/15 * * * *"] },
   // Requests per minute and network address (src/limits.ts). A namespace_id is one counter.
   "ratelimits": [
     { "name": "LIMIT_REGISTER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },

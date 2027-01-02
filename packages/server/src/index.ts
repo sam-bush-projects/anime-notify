@@ -4,6 +4,7 @@ import { type Device, findDevice, register, replacePushToken } from "./devices.j
 import { follow, listFollows, unfollow } from "./follows.js";
 import { isOverLimit, type Limiters } from "./limits.js";
 import { type Send, sendPush } from "./push.js";
+import { refreshSchedule } from "./schedule.js";
 import { normalizeQuery, searchShows } from "./shows.js";
 
 export type Env = { DB: D1Database; ANIMESCHEDULE_TOKEN: string } & Limiters;
@@ -140,6 +141,11 @@ export async function handle(request: Request, env: Env, send: Send): Promise<Re
   return Object.hasOwn(openRoutes, route) ? openRoutes[route]!(context) : empty(404);
 }
 
+const send: Send = (url, init) => fetch(url, init);
+
 export default {
-  fetch: (request: Request, env: Env) => handle(request, env, (url, init) => fetch(url, init)),
+  fetch: (request: Request, env: Env) => handle(request, env, send),
+  // The cron trigger in wrangler.jsonc.
+  scheduled: ({ scheduledTime }: { scheduledTime: number }, env: Env) =>
+    refreshSchedule(env.DB, send, env.ANIMESCHEDULE_TOKEN, scheduledTime),
 };

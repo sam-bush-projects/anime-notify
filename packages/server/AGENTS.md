@@ -1,6 +1,6 @@
 # packages/server
 
-The HTTP API: a Cloudflare Worker with a D1 database. It registers phones, replaces their push tokens, searches shows on AnimeSchedule, keeps each phone's follows, sends a test push through Expo and limits requests per address.
+The HTTP API: a Cloudflare Worker with a D1 database. It registers phones, replaces their push tokens, searches shows on AnimeSchedule, keeps each phone's follows, sends a test push through Expo, limits requests per address and stores the subtitled timetable every 15 minutes.
 
 ## Commands
 
@@ -15,12 +15,13 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 
 | Path                   | What it is                                                              |
 | ---------------------- | ----------------------------------------------------------------------- |
-| `src/index.ts`         | Worker entry: `handle()`, the routes, `KEYED_ROUTES` (one key check).   |
+| `src/index.ts`         | Worker entry: `handle()`, routes, `KEYED_ROUTES`, the cron handler.     |
 | `src/device-key.ts`    | Device key, its hash, the Expo push token check.                        |
 | `src/devices.ts`       | `register()`, `findDevice()`, `replacePushToken()`.                     |
 | `src/shows.ts`         | `normalizeQuery()`, `searchShows()`: 10-minute reuse, shared call cap.  |
 | `src/follows.ts`       | `follow()`, `unfollow()`, `listFollows()`: stored shows only.           |
-| `src/animeschedule.ts` | `searchAnime()`: the only call to AnimeSchedule, and `Show`.            |
+| `src/schedule.ts`      | `isoWeeks()`, `refreshSchedule()`: three weeks, only changes written.   |
+| `src/animeschedule.ts` | `searchAnime()`, `fetchTimetable()`: the only calls to AnimeSchedule.   |
 | `src/limits.ts`        | `isOverLimit()`: one limiter per request, by route and address.         |
 | `src/push.ts`          | `Send`, `sendPush()`: one Expo request for an array of messages.        |
 | `migrations/`          | D1 schema, applied in name order.                                       |
@@ -34,6 +35,7 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 - `docs/specs/first-version.md`, slice 4 → `test/devices.test.ts` (AC-22, AC-23)
 - `docs/specs/first-version.md`, slice 6 → `test/shows.test.ts` (AC-5, AC-27), `test/animeschedule.test.ts` (AC-6)
 - `docs/specs/first-version.md`, slice 8 → `test/follows.test.ts` (AC-9, AC-24)
+- `docs/specs/first-version.md`, slice 10 → `test/schedule.test.ts` (AC-10, AC-29)
 
 ## Gotchas
 
@@ -41,7 +43,7 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 - A new route that needs a key goes in `KEYED_ROUTES`, which AC-2's test walks.
 - Import types from `@cloudflare/workers-types` by name. No `Buffer`, `process` or `node:` in `src/`.
 - `follows` rows cascade when a device is deleted or replaced. The follow routes never call AnimeSchedule.
-- Call AnimeSchedule only through `searchAnime()`. The token (`ANIMESCHEDULE_TOKEN`, a Worker secret) goes in its header only. Log a fixed text and the status. A 404 means that nothing matched.
+- Call AnimeSchedule only through `src/animeschedule.ts`. The token (`ANIMESCHEDULE_TOKEN`, a Worker secret) goes in its header only. Log a fixed text and the status. A 404 means that nothing matched a search; for a timetable week it is a failure.
 - Take time from `Date.now()` and bind it: SQLite's clock ignores the tests' fake one.
 - Call Expo only through `sendPush()`. Never log Expo's message or a push token.
 - The D1 fake does not prove D1's own limits or behaviour, and the fake `send` does not prove Expo delivers. AC-4 (live) does.

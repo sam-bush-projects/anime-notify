@@ -6,7 +6,7 @@ spec: docs/specs/first-version.md
 
 ## Plan
 
-Reviewed 2026-12-27 by the main session. Slices 1 to 7 (slice 3 on 2026-12-29, slices 4 and 5 on 2026-12-31, slices 6 to 9 on 2027-01-01); plan each later slice before building it.
+Reviewed 2026-12-27 by the main session. Slices 1 to 7 (slice 3 on 2026-12-29, slices 4 and 5 on 2026-12-31, slices 6 to 11 on 2027-01-01); plan each later slice before building it.
 
 ### Slice 1
 
@@ -177,7 +177,7 @@ Files, in order:
 3. `packages/app/src/api.ts`: `Follow = Pick<Show, "id" | "title" | "image">`, `listFollows(baseUrl, deviceKey)`, `followShow(baseUrl, deviceKey, showId)`, `unfollowShow(baseUrl, deviceKey, showId)`. The bearer header is written once.
 4. Docs: both package `AGENTS.md`, root `AGENTS.md` status, `docs/setup.md` ("Slice 8 rollout": deploy only, no migration).
 
-Decisions: `GET /follows` has no `nextEpisode` until slice 10, which has the schedule; a `null` now would read as "no date yet". The routes count on `LIMIT_OTHER`. No cap on follows per device: known shows bound it.
+Decisions: `GET /follows` has no `nextEpisode` until slice 11; a `null` now would read as "no date yet". The routes count on `LIMIT_OTHER`. No cap on follows per device: known shows bound it.
 
 Risks: the server must be deployed before slice 9's app build.
 
@@ -200,6 +200,52 @@ Decisions:
 
 Risks: seven source files, one behaviour. Keep the tests small: the cap is close.
 
+### Slices 10 and 11
+
+Planned 2027-01-01 as one slice, at about 690 core lines, so split: slice 10 is the stored schedule, slice 11 the next episode on the server and in the app.
+
+#### Slice 10
+
+AC → test, in `packages/server/test/`:
+
+- AC-10 → `schedule.test.ts`: three real weeks store show, episode range, time and status. A second run with a moved time, an entry moved to the other week and a removed entry leaves exactly the rows of the second response. A run with the same answers writes nothing. A week that fails (`it.each`: 500, 404, a throw, invalid JSON, not a list, a list with no readable entry) keeps its rows, and the other weeks are replaced. `200 []` empties its week. The default export's `scheduled` refreshes, and `wrangler.jsonc` holds `*/15 * * * *`.
+- AC-29 → `schedule.test.ts`: the run at 2027-01-04T00:30Z asks for 2026-53, 2027-1 and 2027-2, and Sunday's 23:30 entry (2027-01-03, week 53) is still stored; week 52's rows are gone. On 1 January 2027 it asks for 2026-52, 2026-53 and 2027-1.
+- AC-6 → `animeschedule.test.ts`: the five existing replies run for the timetable call too.
+
+Files, in order:
+
+1. `test/fixtures/animeschedule/timetable-2026-52.json`, `-2026-53.json`, `-2027-1.json`: real, cut by the main session. Done.
+2. `test/helpers.ts`: `reply` gets the URL, `(url: string) => Response`. The fake D1 gets `batch()` (BEGIN, each, COMMIT, or ROLLBACK on a throw). `setup()` also returns `env` and `changes()` (`SELECT total_changes()`).
+3. `schedule.test.ts`, `animeschedule.test.ts`.
+4. `migrations/0004_timetable.sql`: table `timetable`, all `NOT NULL`: `week TEXT` (`2026-53`), `show_id TEXT`, `first_episode`, `last_episode`, `airs_at INTEGER`, `air_type TEXT`, `status TEXT`, `delayed_from`, `delayed_until INTEGER`. Times in ms. `PRIMARY KEY (show_id, first_episode, week)`, so a lookup by show uses it.
+5. `src/animeschedule.ts`: `TimetableEntry = { showId, firstEpisode, lastEpisode, airsAt, airType, status, delayedFrom, delayedUntil }` and `fetchTimetable(send, token, { year, week }): Promise<TimetableEntry[] | null>`, null on any failure. URL `https://animeschedule.net/api/v3/timetables/sub?year=2026&week=53&tz=UTC`. It shares one private request function with `searchAnime()`; each logs its own fixed text and the status. An entry with no `route`, episode number or readable date is skipped. A list with entries but no readable one is a failure, so a format change can't empty the table.
+6. `src/schedule.ts`: `isoWeeks(now)` (last, this, next) and `refreshSchedule(db, send, token, now): Promise<void>`. It fetches the three together, then writes in one `db.batch()`: remove weeks outside the three; for each fetched week delete the rows the answer lacks and upsert only changed ones, through `json_each` as `storeShows()` does.
+7. `src/index.ts`, `wrangler.jsonc`: `scheduled({ scheduledTime }, env)` and `"triggers": { "crons": ["*/15 * * * *"] }`.
+8. Docs: package `AGENTS.md`, root `AGENTS.md` status (no growth), `docs/setup.md` ("Slice 10 rollout": migration, deploy, then `SELECT week, COUNT(*) FROM timetable GROUP BY week` lists three weeks after the next quarter hour).
+
+Decisions: `tz=UTC` is sent, because without it times are London local (checked live 2027-01-01). `air_type` is stored because AC-13 refuses a `raw` entry. One batch for all weeks, so a show that moves to another week is never missing. A 404 is a failure here: it is the answer for a week with no timetable. No week from 2026-38 to 2027-2 lists a first episode twice. Nothing stores a week's age yet: slice 12 adds it.
+
+Risks: the fake doesn't prove D1's `batch()` or the cron; the rollout check does. A deploy through the Cloudflare connector must set the cron trigger and keep the secret.
+
+#### Slice 11
+
+AC → test:
+
+- AC-28 → `packages/server/test/listing.test.ts`, on real weeks: `keroro-gunsou-2026` episode 13 over weeks 2026-52, 2026-53 and 2027-1 has one listing, 2027-01-09T01:00Z; with only the first two it has none. `zombie-sagashitemasu` episode 6 over 2026-45 and 2026-46 has one, 2026-11-14T15:00Z. Let through: ordinary episodes, `xingmen`'s ranges, and an entry whose show's delay dates are over. A date equal to `delayedFrom` is delayed, one equal to `delayedUntil` is not. A `raw` entry never counts.
+- AC-11 → `packages/server/test/follows.test.ts`: the earliest future one; a delayed earlier one is passed over; only past, only delayed or no entries give `null`; another show's entries don't count. The existing exact results gain `nextEpisode: null`.
+- AC-12 → `packages/app/test/my-shows.test.ts`: `2027-01-09T01:00:00Z` in `America/Denver` gives `Episode 13: Fri, Jan 8, 6:00 PM`; a range gives `Episodes 1–2: …`; `null` gives `No subtitled date yet`. The screen shows both. A show just followed from search shows neither until the list loads. Compare after `replace(/\s/g, " ")`: ICU may put a narrow space before `PM`.
+
+Files, in order:
+
+1. Fixtures `timetable-2026-45.json` and `-2026-46.json`, fetched with `tz=UTC`, cut to `zombie-sagashitemasu` and `keroro-gunsou-2026`. Tests.
+2. `packages/server/src/listing.ts`, pure: `isDelayed(entry)`, `latestListings(entries)` (subtitled only, the latest per show and first episode, then the delayed ones dropped, in that order), `nextListing(entries, now)`. The alert rule calls it in slice 12.
+3. `packages/server/src/schedule.ts`: `followedEntries(db, keyHash): Promise<TimetableEntry[]>`.
+4. `packages/server/src/follows.ts`, `src/index.ts`: `listFollows(db, keyHash, now)` adds `nextEpisode: { firstEpisode, lastEpisode, airsAt } | null`, `airsAt` as an ISO string in UTC.
+5. `packages/app`: `Follow` gains an optional `nextEpisode` (missing means not known yet). `nextEpisodeText(next, timeZone?)` in `src/my-shows.ts`, with `Intl.DateTimeFormat("en-US", …)`. `ShowRow`'s `services` becomes one `detail` text, which both screens pass.
+6. Docs: both package `AGENTS.md`, root status, `docs/setup.md` rows (server deploy, then app build).
+
+Risks: an episode is known by its first number, so 1–2 listed again as 2 alone would count twice; not seen in real data. Time zone text on Hermes is proved only on a phone.
+
 ## Slices
 
 | #   | State       | Branch                                  | PR  |
@@ -212,16 +258,17 @@ Risks: seven source files, one behaviour. Keep the tests small: the cap is close
 | 6   | merged      | claude/project-thread-f4636y            | #78 |
 | 7   | merged      | claude/project-thread-us822v            | #79 |
 | 8   | merged      | claude/project-thread-ds6oyt            | #85 |
-| 9   | in review   | claude/project-thread-7bag63            |     |
-| 10  | not started |                                         |     |
+| 9   | merged      | claude/project-thread-7bag63            | #87 |
+| 10  | in review   | claude/project-thread-tj1dfl            |     |
 | 11  | not started |                                         |     |
 | 12  | not started |                                         |     |
+| 13  | not started |                                         |     |
 
 ## Next session
 
-Start line: `Build slice 10 of docs/specs/first-version.md`, in a new session from latest main.
+Start line: `Build slice 11 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 9 is on `claude/project-thread-7bag63`, no uncommitted files, last `pnpm check` passed, next action merge its PR, then the "Slice 9 app build" row in `docs/setup.md` on Sam's phone (it covers the slice 7 build too). Slices 10 to 12 are not planned yet: run `planner` for slice 10 first.
+Now: slice 10 is on `claude/project-thread-tj1dfl`, no uncommitted files, last `pnpm check` passed, next action Sam merges its PR (it has a migration), then the "Slice 10 rollout" row in `docs/setup.md`. The "Slice 9 app build" check on Sam's phone is still open (it covers the slice 7 build too). Slice 11 is planned above. Slices 12 and 13 are not: run `planner` for slice 12 first.
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -234,8 +281,10 @@ Lessons:
 - A new keyed route goes in `KEYED_ROUTES` and `keyedRoutes`. The app calls it through `registration.request()`, which handles a 401.
 - `database_id` and the Expo project id are real and committed. The deploys recorded `0001_devices.sql`, `0002_follows.sql` and `0003_shows.sql` in `d1_migrations`, so `wrangler d1 migrations apply` skips them.
 - AnimeSchedule answers 404 to a search that matches nothing. `searchAnime()` reads that as an empty list. The cloud environment calls AnimeSchedule with its own saved token, so real responses can be fetched with `curl`. The Worker's `ANIMESCHEDULE_TOKEN` works: the slice 6 rollout was done on 2027-01-01, and a real search gave shows. A deploy must keep it, as `wrangler deploy` does.
-- `GET /follows` gives `{ id, title, image }` by title. Slice 10 adds `nextEpisode`. Tests seed a follow with no stored show with `follow()` in `packages/server/test/helpers.ts`; `GET /follows` leaves it out.
+- `GET /follows` gives `{ id, title, image }` by title. Slice 11 adds `nextEpisode`. Tests seed a follow with no stored show with `follow()` in `packages/server/test/helpers.ts`; `GET /follows` leaves it out.
 - A new app screen: add its name to `SCREENS` in `src/Screen.tsx` and build it as `src/<Name>Screen.tsx` on `Screen`. `credit.test.ts` then covers it.
 - The app's space for the system bars is a fixed padding in `App.tsx`, checked only on a phone.
 - ESLint reports unused `_name` parameters: type a mock with `vi.fn<(a: string) => …>` instead.
 - Before the release: Expo's template asks for `SYSTEM_ALERT_WINDOW` and storage permissions the app doesn't use. Block them in `app.json`.
+- AnimeSchedule's timetable gives London local times unless the call sends `tz=UTC`.
+- Test the cron through the default export: `worker.scheduled({ scheduledTime }, env)`, with the global `fetch` stubbed by `send`, as `schedule.test.ts` does.
