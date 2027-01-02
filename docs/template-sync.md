@@ -63,4 +63,10 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #157        | adapted | #86  | Also moves `pnpm` in `packages/app/eas.json`, which phone builds use. Keeps this repo's `overrides` and its four extra build-script entries.                           |
 | #158        | skipped |      | `harness-eval-on-request`, part of `harness-eval`, as #131.                                                                                                            |
 | #159        | skipped |      | `harness-eval-on-request`, as #158.                                                                                                                                    |
-| #160        | adapted |      | The code and tests are the template's. The dated notes in `fast-feedback.md` name the template PR, and its Slices table says the one PR was the template's.            |
+| #160        | adapted | #89  | The code and tests are the template's. The dated notes in `fast-feedback.md` name the template PR, and its Slices table says the one PR was the template's.            |
+| #161        | skipped |      | `harness-eval-on-request`, as #158.                                                                                                                                    |
+| #162        | skipped |      | `harness-eval-on-request`, as #158.                                                                                                                                    |
+| #163        | skipped |      | `harness-eval-on-request`, as #158.                                                                                                                                    |
+| #164        | adapted |      | The spec only, with a handoff for its two slices. Links and eval notes point to the template.                                                                          |
+| #166        | skipped |      | `harness-eval-on-request`, as #158.                                                                                                                                    |
+| #171        | skipped |      | `harness-eval` test fixture, as #131.                                                                                                                                  |
