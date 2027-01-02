@@ -38,6 +38,7 @@ Built in this repo: **unit** and **e2e**. The **fixture** and **integration** ti
 - A test that needs git makes its own temporary repository (`git init`, with `env: cleanEnv()`). It never reads the checkout's history or `.git`: `copyRepo()` leaves `.git` out, so such a test passes in `pnpm check` and fails in the e2e drills (the template's #21, travel-map #69).
 - Decide how far a check goes before you write it. For one that prevents accidents and is not a security boundary, cover the forms the template, an agent or a real PR produces. Refuse input it can't read for certain, or list it as a known gap; don't add a rule for each rare form. If it must read a real format such as Markdown, compare it with a real parser on random input before it merges, or use that parser: this is how job-alerts found its later gaps. The PR verdict parser took six fix PRs and 26 port PRs in two days, for forms that reviewers found.
 - Never break files in the real checkout. Drills use `copyRepo()` from `packages/harness/src/sandbox.ts`.
+- ESLint reports unused `_name` parameters. Type the mock or default instead: `vi.fn<(a: string) => void>()`.
 
 ## Adding a package's tests
 
