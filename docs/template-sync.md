@@ -67,6 +67,7 @@ This repo was copied from template commit `d076a066c61b4b1ccd293b01f4119f656d9ad
 | #161        | skipped |      | `harness-eval-on-request`, as #158.                                                                                                                                    |
 | #162        | skipped |      | `harness-eval-on-request`, as #158.                                                                                                                                    |
 | #163        | skipped |      | `harness-eval-on-request`, as #158.                                                                                                                                    |
-| #164        | adapted |      | The spec only, with a handoff for its two slices. Links and eval notes point to the template.                                                                          |
+| #164        | adapted | #102 | The spec only, with a handoff for its two slices. Links and eval notes point to the template.                                                                          |
 | #166        | skipped |      | `harness-eval-on-request`, as #158.                                                                                                                                    |
+| #169        | adapted |      | The code, skills and tests are the template's. `AGENTS.md` is shortened in this repo's own lines; `skills.md` has no `diagnose-bug` note.                              |
 | #171        | skipped |      | `harness-eval` test fixture, as #131.                                                                                                                                  |

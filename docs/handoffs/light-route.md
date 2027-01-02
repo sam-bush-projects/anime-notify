@@ -25,18 +25,18 @@ Reviewed 2027-01-02 by the main session. This is a port: slice 1 is template PR 
 
 ## Slices
 
-| #   | State       | Branch | PR  |
-| --- | ----------- | ------ | --- |
-| 1   | not started |        |     |
-| 2   | not started |        |     |
+| #   | State       | Branch                               | PR  |
+| --- | ----------- | ------------------------------------ | --- |
+| 1   | in review   | `claude/light-route-179890935625852` |     |
+| 2   | not started |                                      |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/light-route.md`, in a new session from latest main.
+Start line: `Build slice 2 of docs/specs/light-route.md`, in a new session from latest main.
 
-Now: branch `claude/project-thread-1ogyyo` (the spec), uncommitted none, last `pnpm check` passed, next action merge the spec PR, then build slice 1.
+Now: branch `claude/light-route-179890935625852`, uncommitted none, last `pnpm check` passed, next action merge slice 1's PR, then build slice 2.
 
-Read: this file, the spec and template PR 169.
+Read: this file, the spec and template PR 174.
 
 Lessons:
 
