@@ -68,4 +68,11 @@ describe("first-version", () => {
     expect(latestListings([sub, raw])).toEqual([sub]);
     expect(latestListings([raw])).toEqual([]);
   });
+
+  it("AC-28: a delayed later listing is not replaced by an earlier one", () => {
+    const earlier = { ...entry, airsAt: 1000 };
+    const delayed = { ...entry, airsAt: 4000, status: "delayed-air" };
+    expect(latestListings([earlier, delayed])).toEqual([]);
+    expect(latestListings([delayed, earlier])).toEqual([]);
+  });
 });

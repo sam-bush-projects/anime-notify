@@ -268,7 +268,7 @@ Risks: an episode is known by its first number, so 1–2 listed again as 2 alone
 
 Start line: `Build slice 12 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 11 is on `claude/project-thread-q2qhe0`, no uncommitted files, last `pnpm check` passed, next action its PR merges, then the "Slice 11 rollout" and "Slice 11 app build" rows in `docs/setup.md`, after the "Slice 10 rollout" row. Slices 12 and 13 are not planned: run `planner` for slice 12 first. Slice 12 also takes the two open points on unreadable timetable entries (Lessons).
+Now: slice 11 is on `claude/project-thread-q2qhe0`, no uncommitted files, last `pnpm check` passed, next action its PR merges, then the "Slice 11 rollout" and "Slice 11 app build" rows in `docs/setup.md` (the slice 10 rollout is done). Slices 12 and 13 are not planned: run `planner` for slice 12 first. Slice 12 also takes the two open points on unreadable timetable entries (Lessons).
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -290,3 +290,4 @@ Lessons:
 - Test the cron through the default export: `worker.scheduled({ scheduledTime }, env)`, with the global `fetch` stubbed by `send`, as `schedule.test.ts` does.
 - `src/listing.ts` picks the listing that counts. The alert rule calls `latestListings()` and never repeats it. `followedEntries()` in `src/schedule.ts` reads one device's entries; the alert job needs those of every followed show.
 - Open from slice 10, for slice 12: one unreadable entry among readable ones is skipped without a log line, and an unreadable delay date counts as none. Both could cost or cause an alert.
+- A deploy through the Cloudflare connector sets the cron trigger in a separate call (`PUT …/workers/scripts/anime-notify/schedules`), and `keep_bindings: ["secret_text"]` keeps the AnimeSchedule token.
