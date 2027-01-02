@@ -1,5 +1,8 @@
 export type Show = { id: string; title: string; image: string | null; services: string[] };
-export type Follow = Pick<Show, "id" | "title" | "image">;
+/** `airsAt` is an ISO time in UTC. */
+export type NextEpisode = { firstEpisode: number; lastEpisode: number; airsAt: string };
+/** `nextEpisode` is missing until the server has said, null when no date is listed. */
+export type Follow = Pick<Show, "id" | "title" | "image"> & { nextEpisode?: NextEpisode | null };
 
 /** A failed server call. `status` is missing when no usable answer came. */
 export class ApiError extends Error {

@@ -1,0 +1,73 @@
+[
+  {
+    "title": "Keroro Gunsou☆",
+    "route": "keroro-gunsou-2026",
+    "romaji": "Keroro Gunsou☆",
+    "english": "KERORO☆",
+    "native": "ケロロ軍曹☆",
+    "delayedFrom": "2026-12-26T00:00:00Z",
+    "delayedUntil": "2027-01-09T00:00:00Z",
+    "status": "Delayed",
+    "episodeDate": "2026-11-07T01:00:00Z",
+    "episodeNumber": 6,
+    "lengthMin": 23,
+    "donghua": false,
+    "airType": "sub",
+    "mediaTypes": [
+      {
+        "name": "TV",
+        "route": "tv"
+      }
+    ],
+    "imageVersionRoute": "anime/jpg/default/keroro-gunsou-2026-7594ec883b8dbaafd0c8120eca50e923.jpg",
+    "streams": [
+      {
+        "platform": "apple",
+        "url": "apple.co/4j8mbDw",
+        "name": "Apple TV"
+      },
+      {
+        "platform": "crunchyroll",
+        "url": "www.crunchyroll.com/series/GT00383995/keroro",
+        "name": "Crunchyroll"
+      }
+    ],
+    "airingStatus": "aired"
+  },
+  {
+    "title": "#Zombie Sagashitemasu",
+    "route": "zombie-sagashitemasu",
+    "romaji": "#Zombie Sagashitemasu",
+    "english": "#‌‌​I'm Looking For a Zombie",
+    "native": "#ゾンビさがしてます",
+    "delayedFrom": "2026-11-07T00:00:00Z",
+    "delayedUntil": "2026-11-14T00:00:00Z",
+    "status": "Finished",
+    "episodeDate": "2026-11-07T15:00:00Z",
+    "episodeNumber": 6,
+    "episodes": 12,
+    "lengthMin": 23,
+    "donghua": false,
+    "airType": "sub",
+    "mediaTypes": [
+      {
+        "name": "TV",
+        "route": "tv"
+      }
+    ],
+    "imageVersionRoute": "anime/jpg/default/zombie-sagashitemasu-6954f50ac029cfe366caf31f9f476f99.jpg",
+    "streams": [
+      {
+        "platform": "apple",
+        "url": "apple.co/4hGa0vd",
+        "name": "Apple TV"
+      },
+      {
+        "platform": "crunchyroll",
+        "url": "crunchyroll.com/series/GT00383996/im-looking-for-a-zombie",
+        "name": "Crunchyroll"
+      }
+    ],
+    "airingStatus": "aired"
+  }
+]
