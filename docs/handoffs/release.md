@@ -16,7 +16,6 @@ Read: the spec's Scope (**Out**, the release line), `packages/app/AGENTS.md`, `p
 
 Lessons:
 
-- The app has an icon since PR 97. Nobody has checked that the status bar shows its white outline, not a solid square (`docs/setup.md`, "App icon build").
 - The launch screen is still white when the phone is in dark mode, so the app flashes white as it opens. `docs/specs/dark-theme.md` left it out. A fix changes the launch screen settings in `app.json`.
 - Nobody has checked the dark theme with Android's three navigation buttons: they may keep their old colour until a restart after a live switch.
 - Expo's template asks for `SYSTEM_ALERT_WINDOW` and storage permissions the app doesn't use. Block them in `app.json`.
