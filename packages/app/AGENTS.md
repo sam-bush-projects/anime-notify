@@ -30,6 +30,7 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 | `src/registration.ts`   | `createRegistration()`: register, send a changed token, redo on 401. |
 | `src/test-push.ts`      | `runRegistration()`, `runTestPush()`, `failureMessage()`.            |
 | `app.config.ts`         | Adds the Firebase file from `GOOGLE_SERVICES_JSON` to `app.json`.    |
+| `assets/`               | The icons. Each `.png` is drawn from the `.svg` beside it.           |
 | `eas.json`              | The `preview` build profile.                                         |
 
 ## Specs
@@ -55,4 +56,6 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 - Every screen is built on `Screen`, and its name is in `SCREENS`. `credit.test.ts` calls it as a function, so it has no hooks.
 - Android draws under its bars and the keyboard: `App.tsx` pads for them, without a safe-area library.
 - The app is always light. `App.tsx` sets dark status bar icons, or they are white on white when the phone is in dark mode. Only a phone can prove it.
+- Android draws the notification and monochrome icons from transparency alone: keep them white on transparent, or they show as a solid square.
+- An icon change needs a new app build.
 - Unit tests don't prove the native side or the EAS build. AC-4 (live) does.
