@@ -8,7 +8,7 @@ A search with no match, checked the same day with `q=zzzzqqqq`, gives 404 with t
 `Couldn't find anime with these parameters.`
 
 `timetable-<year>-<week>.json` are real `GET https://animeschedule.net/api/v3/timetables/sub?year=…&week=…&tz=UTC`
-responses, saved on 2027-01-01 and cut to a few shows. The entries are as they came.
+responses, saved on 2027-01-01 (weeks 45 and 46 of 2026 on 2027-01-02) and cut to a few shows. The entries are as they came.
 
 - Without `tz=UTC`, times come in London local time, with `+01:00` in summer.
 - `episodeNumber` is the last episode. `subtractedEpisodeNumber` is the first, only when an entry covers several.

@@ -46,6 +46,20 @@ function replaceWeek(db: D1Database, week: string, entries: TimetableEntry[]) {
   ];
 }
 
+/** The stored entries of the shows this device follows. */
+export async function followedEntries(db: D1Database, keyHash: string): Promise<TimetableEntry[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT show_id AS showId, first_episode AS firstEpisode, last_episode AS lastEpisode,
+         airs_at AS airsAt, air_type AS airType, status,
+         delayed_from AS delayedFrom, delayed_until AS delayedUntil
+       FROM timetable WHERE show_id IN (SELECT show_id FROM follows WHERE key_hash = ?)`,
+    )
+    .bind(keyHash)
+    .all<TimetableEntry>();
+  return results;
+}
+
 /** Fetches the three weeks and stores them. A week that fails keeps its rows. */
 export async function refreshSchedule(
   db: D1Database,

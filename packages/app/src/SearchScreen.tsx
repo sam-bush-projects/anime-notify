@@ -52,7 +52,12 @@ export function SearchScreen({ search, follows, onChange }: Props) {
         keyExtractor={(show) => show.id}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
-          <ShowRow show={item} services={item.services} follows={follows} onChange={onChange} />
+          <ShowRow
+            show={item}
+            detail={item.services.join(", ")}
+            follows={follows}
+            onChange={onChange}
+          />
         )}
         style={styles.list}
       />

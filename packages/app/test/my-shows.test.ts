@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, type Follow } from "../src/api";
-import { createMyShows, type MyShowsState, NO_SHOWS } from "../src/my-shows";
+import { createMyShows, type MyShowsState, nextEpisodeText, NO_SHOWS } from "../src/my-shows";
 import { MyShowsScreen } from "../src/MyShowsScreen";
 import { ShowRow } from "../src/ShowRow";
 import { elements, text } from "./elements";
@@ -159,5 +159,45 @@ describe("first-version", () => {
     expect(text(follow.children)).toBe("Follow");
     follow.onPress!();
     expect(onChange).toHaveBeenLastCalledWith(b, true);
+  });
+
+  const next = { firstEpisode: 13, lastEpisode: 13, airsAt: "2027-01-09T01:00:00Z" };
+  const NO_DATE = "No subtitled date yet";
+  // ICU may put a narrow space before "PM".
+  const spaces = (value: string) => value.replace(/\s/g, " ");
+
+  it.each([
+    [next, "Episode 13: Fri, Jan 8, 6:00 PM"],
+    [{ ...next, firstEpisode: 1, lastEpisode: 2 }, "Episodes 1–2: Fri, Jan 8, 6:00 PM"],
+    [null, NO_DATE],
+  ])("AC-12: formats %j in the phone's time zone", (episode, expected) => {
+    expect(spaces(nextEpisodeText(episode, "America/Denver"))).toBe(expected);
+  });
+
+  it("AC-12: My shows lists each show's next episode", () => {
+    const shows = [
+      { ...a, nextEpisode: next },
+      { ...b, nextEpisode: null },
+    ];
+    vi.stubEnv("TZ", "America/Denver"); // The phone's zone.
+    try {
+      const { shown } = screen({ shows });
+      expect(spaces(shown)).toContain("Episode 13: Fri, Jan 8, 6:00 PM");
+      expect(shown).toContain(NO_DATE);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("AC-12: a show just followed has no episode line until the list loads", async () => {
+    const { shows, lists, changes, state } = world();
+    const followed = shows.setFollowed(a, true);
+    changes[0]!.resolve();
+    await followed;
+    expect(screen(state()).shown).toContain(a.title);
+    expect(screen(state()).shown).not.toMatch(/Episode|No subtitled date/);
+    lists[0]!.resolve([{ ...a, nextEpisode: null }]);
+    await flush();
+    expect(screen(state()).shown).toContain(NO_DATE);
   });
 });

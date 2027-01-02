@@ -115,7 +115,7 @@ function showId(request: Request): string {
 }
 
 async function getFollows({ env }: Context, device: Device): Promise<Response> {
-  return Response.json({ follows: await listFollows(env.DB, device.keyHash) });
+  return Response.json({ follows: await listFollows(env.DB, device.keyHash, Date.now()) });
 }
 
 async function putFollow({ request, env }: Context, device: Device): Promise<Response> {

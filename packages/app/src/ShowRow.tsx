@@ -4,13 +4,13 @@ import type { MyShowsState } from "./my-shows";
 
 type Props = {
   show: Follow;
-  services?: string[];
+  detail?: string | undefined;
   follows: MyShowsState;
   onChange: (show: Follow, followed: boolean) => void;
 };
 
 /** One show with its follow button. No hooks. */
-export function ShowRow({ show, services, follows, onChange }: Props) {
+export function ShowRow({ show, detail, follows, onChange }: Props) {
   const followed = follows.shows.some(({ id }) => id === show.id);
   const busy = follows.busy.includes(show.id);
   const label = followed ? "Unfollow" : "Follow";
@@ -21,7 +21,7 @@ export function ShowRow({ show, services, follows, onChange }: Props) {
         {show.image ? <Image source={{ uri: show.image }} style={styles.image} /> : null}
         <View style={styles.details}>
           <Text style={styles.title}>{show.title}</Text>
-          {services ? <Text style={styles.services}>{services.join(", ")}</Text> : null}
+          {detail === undefined ? null : <Text style={styles.detail}>{detail}</Text>}
         </View>
       </View>
       <Pressable
@@ -44,6 +44,6 @@ const styles = StyleSheet.create({
   image: { width: 48, height: 68, borderRadius: 4 },
   details: { flex: 1 },
   title: { fontSize: 16, color: "#111" },
-  services: { fontSize: 14, color: "#555" },
+  detail: { fontSize: 14, color: "#555" },
   buttonText: { fontSize: 16, color: "#1a5fb4" },
 });

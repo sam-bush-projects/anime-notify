@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { FlatList, Linking, StyleSheet, Text } from "react-native";
 import type { Follow } from "./api";
-import type { MyShowsState } from "./my-shows";
+import { type MyShowsState, nextEpisodeText } from "./my-shows";
 import { Screen } from "./Screen";
 import { ShowRow } from "./ShowRow";
 import { NOTIFICATIONS_OFF } from "./test-push";
@@ -46,7 +46,14 @@ export function MyShowsScreen({ state, off, onRetry, onChange, children }: Props
       <FlatList
         data={state.shows}
         keyExtractor={(show) => show.id}
-        renderItem={({ item }) => <ShowRow show={item} follows={state} onChange={onChange} />}
+        renderItem={({ item }) => (
+          <ShowRow
+            show={item}
+            detail={item.nextEpisode === undefined ? undefined : nextEpisodeText(item.nextEpisode)}
+            follows={state}
+            onChange={onChange}
+          />
+        )}
         style={styles.list}
       />
       {children}

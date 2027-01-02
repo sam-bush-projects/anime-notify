@@ -1,6 +1,6 @@
 # packages/app
 
-The phone app: Expo, Android only. It registers the phone, keeps its device key, searches shows, follows them and sends a test push. Two tabs: "My shows" and search.
+The phone app: Expo, Android only. It registers the phone, keeps its device key, searches shows, follows them, shows their next episodes and sends a test push. Two tabs: "My shows" and search.
 
 ## Commands
 
@@ -22,7 +22,7 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 | `src/MyShowsScreen.tsx` | "My shows": the list, notifications off, retry. No hooks.            |
 | `src/SearchScreen.tsx`  | Search field and results.                                            |
 | `src/ShowRow.tsx`       | One show with its follow button, on both screens. No hooks.          |
-| `src/my-shows.ts`       | `createMyShows()`: the followed shows, follow and unfollow.          |
+| `src/my-shows.ts`       | `createMyShows()`: followed shows. `nextEpisodeText()`.              |
 | `src/api.ts`            | One function per server call, and `ApiError`.                        |
 | `src/search.ts`         | `createSearch()`: wait for typing to stop, keep the last answer.     |
 | `src/push-token.ts`     | `getPushToken(ask)`: channel, permission, token. The handler.        |
@@ -39,6 +39,7 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 - `docs/specs/first-version.md`, slice 7 → `test/search.test.ts`, `test/credit.test.ts`, and the AC-7 and AC-3 tests in the other files (AC-7, AC-8, AC-3)
 - `docs/specs/first-version.md`, slice 8 → the AC-9 tests in `test/api.test.ts` (AC-9)
 - `docs/specs/first-version.md`, slice 9 → `test/my-shows.test.ts`, and the AC-7 and AC-8 tests in `search.test.ts` and `credit.test.ts` (AC-25)
+- `docs/specs/first-version.md`, slice 11 → the AC-12 tests in `test/my-shows.test.ts` (AC-12)
 
 ## Gotchas
 
@@ -50,6 +51,7 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 - Read `process.env.EXPO_PUBLIC_API_URL` by that literal name, or Expo does not build it into the app.
 - `eas build` needs `EAS_NO_VCS=1`: EAS refuses this repo's SHA-256 commit ids.
 - Hermes may lack `AbortSignal.timeout`.
+- Unit tests don't prove Hermes's `Intl` time zone text. Check it on a phone.
 - Every screen is built on `Screen`, and its name is in `SCREENS`. `credit.test.ts` calls it as a function, so it has no hooks.
 - Android draws under its bars and the keyboard: `App.tsx` pads for them, without a safe-area library.
 - The app is always light. `App.tsx` sets dark status bar icons, or they are white on white when the phone is in dark mode. Only a phone can prove it.
