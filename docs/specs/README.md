@@ -73,7 +73,7 @@ Too small:
 | [dark-theme](dark-theme.md) | product | app | approved (AC-4 pending after merge) |
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root, harness | implemented |
 | [fast-feedback](fast-feedback.md) | harness | root, harness | implemented |
-| [first-version](first-version.md) | product | server, app | approved |
+| [first-version](first-version.md) | product | server, app | implemented |
 | [grill-me](grill-me.md) | harness | root, harness | approved (AC-5, AC-9 pending after merge) |
 | [guardrails](guardrails.md) | harness | root, harness | approved (AC-9 step 8, AC-14 pending after merge; AC-14 passed before merge) |
 | [harness-foundation](harness-foundation.md) | harness | root | implemented |
