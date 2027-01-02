@@ -18,6 +18,8 @@ const SEARCH_URL = "https://animeschedule.net/api/v3/anime";
 const TIMETABLE_URL = "https://animeschedule.net/api/v3/timetables/sub";
 // What AnimeSchedule sends for a date that isn't set.
 const NO_DATE = Date.parse("0001-01-01T00:00:00Z");
+// The last date there is. Stands in for a delay date that can't be read.
+const FAR_FUTURE = 8.64e15;
 const IMAGE_URL = "https://img.animeschedule.net/production/assets/public/img/";
 
 // The response is not ours: a wrong type reads as missing.
@@ -40,16 +42,25 @@ function toShow(entry: unknown): Show[] {
   return [{ id, title: name, image, services: [...new Set(services)] }];
 }
 
-/** The entry, or nothing when it has no `route`, episode number or readable date. */
+/** A delay date, `NO_DATE` when there is none, or NaN when it can't be read. */
+const delayDate = (value: unknown) =>
+  value === undefined || value === null || value === "" ? NO_DATE : Date.parse(text(value));
+
+/**
+ * The entry, or nothing when it has no `route`, episode number or readable date. One with an
+ * unreadable delay date counts as delayed: dropping it could let an earlier listing alert.
+ */
 function toTimetableEntry(entry: unknown): TimetableEntry[] {
   const raw = object(entry);
   const showId = text(raw.route);
   const lastEpisode = raw.episodeNumber;
   const airsAt = Date.parse(text(raw.episodeDate));
+  const delayedFrom = delayDate(raw.delayedFrom);
+  const delayedUntil = delayDate(raw.delayedUntil);
+  const unreadable = Number.isNaN(delayedFrom) || Number.isNaN(delayedUntil);
   if (!showId || typeof lastEpisode !== "number" || Number.isNaN(airsAt)) return [];
   // Only an entry that covers several episodes names its first one.
   const first = raw.subtractedEpisodeNumber;
-  const date = (value: unknown) => Date.parse(text(value)) || NO_DATE;
   return [
     {
       showId,
@@ -58,8 +69,8 @@ function toTimetableEntry(entry: unknown): TimetableEntry[] {
       airsAt,
       airType: text(raw.airType),
       status: text(raw.airingStatus),
-      delayedFrom: date(raw.delayedFrom),
-      delayedUntil: date(raw.delayedUntil),
+      delayedFrom: unreadable ? NO_DATE : delayedFrom,
+      delayedUntil: unreadable ? FAR_FUTURE : delayedUntil,
     },
   ];
 }
@@ -112,8 +123,13 @@ export async function fetchTimetable(
   const { status, body } = await request(send, token, url);
   if (Array.isArray(body)) {
     const entries = body.flatMap(toTimetableEntry);
-    // Entries but none readable means the format changed: don't empty the week.
-    if (entries.length > 0 || body.length === 0) return entries;
+    const readable = entries.filter(({ delayedUntil }) => delayedUntil !== FAR_FUTURE).length;
+    // Entries but none readable means the format changed: keep the stored week.
+    if (readable > 0 || body.length === 0) {
+      const unreadable = body.length - readable;
+      if (unreadable > 0) console.error("AnimeSchedule timetable entries unreadable", unreadable);
+      return entries;
+    }
   }
   console.error("AnimeSchedule timetable failed", status);
   return null;

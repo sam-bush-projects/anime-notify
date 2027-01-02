@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index.js";
+import { isDelayed, latestListings } from "../src/listing.js";
+import { allFollowedEntries } from "../src/schedule.js";
 import { setup } from "./helpers.js";
 
 type Entry = Record<string, string | number>;
@@ -103,6 +105,7 @@ describe("first-version", () => {
     ["answers invalid JSON", () => new Response("<html>")],
     ["answers something else than a list", () => Response.json({})],
     ["has no readable entry", () => Response.json([{ title: "New format" }])],
+    ["has only an unreadable delay", () => Response.json([{ ...w53[0]!, delayedFrom: "soon" }])],
   ])("AC-10: a week that %s keeps its rows, and the others are replaced", async (_name, reply) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const { run, stored, answers } = refreshing();
@@ -119,6 +122,72 @@ describe("first-version", () => {
     answers["2026-53"] = [];
     await run();
     same(stored(), expected({ "2026-52": w52, "2027-1": w1 }));
+  });
+
+  it("AC-10: stores when each week was last fetched", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { run, answers, rows } = refreshing();
+    const fetched = () => rows("timetable_weeks");
+    const at = (week: string, time: string) => ({ week, fetched_at: Date.parse(time) });
+    await run();
+    same(
+      fetched(),
+      Object.keys(WEEKS).map((week) => at(week, FRIDAY)),
+    );
+    // Week 52 is no longer one of the three, 53 is now empty and week 1 fails.
+    const monday = "2027-01-04T00:30:00Z";
+    answers["2026-53"] = [];
+    answers["2027-1"] = () => new Response("down", { status: 500 });
+    await run(monday);
+    same(fetched(), [at("2026-53", monday), at("2027-1", FRIDAY), at("2027-2", monday)]);
+  });
+
+  it.each([
+    ["no episode number", { episodeNumber: undefined }],
+    ["an unreadable episodeDate", { episodeDate: "soon" }],
+  ])("AC-10: an entry with %s is skipped and counted in the log", async (_name, change) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { run, stored, answers } = refreshing();
+    const bad = { ...w53[0]!, route: "bad", ...change } as Entry;
+    answers["2026-53"] = [...w53, bad];
+    await run();
+    same(stored(), expected(WEEKS));
+    expect(log.mock.calls).toEqual([["AnimeSchedule timetable entries unreadable", 1]]);
+  });
+
+  it.each(["delayedFrom", "delayedUntil"])(
+    "AC-10: an entry with an unreadable %s is stored as delayed and counted in the log",
+    async (field) => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { run, stored, answers, register, follow, env } = refreshing();
+      // A later listing of the episode that week 53 lists with an ordinary date.
+      const airs = "2027-01-07T02:01:00Z";
+      answers["2027-1"] = [...w1, { ...w53[0]!, episodeDate: airs, [field]: "soon" }];
+      await run();
+      await follow(await register(), "xingmen");
+      const entries = await allFollowedEntries(env.DB);
+      const later = entries.find((entry) => entry.airsAt === Date.parse(airs));
+      expect(stored()).toHaveLength(7);
+      expect(later && isDelayed(later)).toBe(true);
+      expect(latestListings(entries).filter((entry) => entry.firstEpisode === 1)).toEqual([]);
+      expect(log.mock.calls).toEqual([["AnimeSchedule timetable entries unreadable", 1]]);
+    },
+  );
+
+  it("AC-10: a missing, null or empty delay date means none", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { run, stored, answers } = refreshing();
+    answers["2026-53"] = [undefined, null, ""].map(
+      (date, i) => ({ ...w53[0]!, route: `r${i}`, delayedFrom: date, delayedUntil: date }) as Entry,
+    );
+    await run();
+    const none = Date.parse("0001-01-01T00:00:00Z");
+    const added = stored().filter((row) => row.week === "2026-53");
+    expect(added).toHaveLength(3);
+    for (const row of added) {
+      expect(row).toMatchObject({ delayed_from: none, delayed_until: none });
+    }
+    expect(log).not.toHaveBeenCalled();
   });
 
   it("AC-10: the cron runs every 15 minutes", () => {

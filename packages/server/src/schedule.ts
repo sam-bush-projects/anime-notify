@@ -46,21 +46,39 @@ function replaceWeek(db: D1Database, week: string, entries: TimetableEntry[]) {
   ];
 }
 
+const ENTRIES = `SELECT show_id AS showId, first_episode AS firstEpisode,
+    last_episode AS lastEpisode, airs_at AS airsAt, air_type AS airType, status,
+    delayed_from AS delayedFrom, delayed_until AS delayedUntil
+  FROM timetable`;
+
 /** The stored entries of the shows this device follows. */
 export async function followedEntries(db: D1Database, keyHash: string): Promise<TimetableEntry[]> {
   const { results } = await db
-    .prepare(
-      `SELECT show_id AS showId, first_episode AS firstEpisode, last_episode AS lastEpisode,
-         airs_at AS airsAt, air_type AS airType, status,
-         delayed_from AS delayedFrom, delayed_until AS delayedUntil
-       FROM timetable WHERE show_id IN (SELECT show_id FROM follows WHERE key_hash = ?)`,
-    )
+    .prepare(`${ENTRIES} WHERE show_id IN (SELECT show_id FROM follows WHERE key_hash = ?)`)
     .bind(keyHash)
     .all<TimetableEntry>();
   return results;
 }
 
-/** Fetches the three weeks and stores them. A week that fails keeps its rows. */
+/** The stored entries of every followed show. */
+export async function allFollowedEntries(db: D1Database): Promise<TimetableEntry[]> {
+  const { results } = await db
+    .prepare(`${ENTRIES} WHERE show_id IN (SELECT show_id FROM follows)`)
+    .all<TimetableEntry>();
+  return results;
+}
+
+/** Notes when the week was fetched. */
+const stampWeek = (db: D1Database, week: string, now: number) =>
+  db
+    .prepare(
+      `INSERT INTO timetable_weeks (week, fetched_at) VALUES (?, ?)
+       ON CONFLICT (week) DO UPDATE SET fetched_at = excluded.fetched_at
+       WHERE fetched_at <> excluded.fetched_at`,
+    )
+    .bind(week, now);
+
+/** Fetches the three weeks and stores them. A week that fails keeps its rows and fetch time. */
 export async function refreshSchedule(
   db: D1Database,
   send: Send,
@@ -73,11 +91,14 @@ export async function refreshSchedule(
       entries: await fetchTimetable(send, token, { year, week }),
     })),
   );
+  const keys = weeks.map(({ key }) => key);
   // One transaction, so a show that moves to another week is never missing.
   await db.batch([
-    db
-      .prepare("DELETE FROM timetable WHERE week NOT IN (?, ?, ?)")
-      .bind(...weeks.map(({ key }) => key)),
-    ...weeks.flatMap(({ key, entries }) => (entries ? replaceWeek(db, key, entries) : [])),
+    ...["timetable", "timetable_weeks"].map((table) =>
+      db.prepare(`DELETE FROM ${table} WHERE week NOT IN (?, ?, ?)`).bind(...keys),
+    ),
+    ...weeks.flatMap(({ key, entries }) =>
+      entries ? [...replaceWeek(db, key, entries), stampWeek(db, key, now)] : [],
+    ),
   ]);
 }
