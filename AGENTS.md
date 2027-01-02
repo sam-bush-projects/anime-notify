@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** the harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`, and slices 1–15 of `docs/specs/first-version.md`; status per layer: `docs/specs/README.md`. **Planned:** the rest of the product, one approved spec at a time, first `docs/specs/first-version.md` (Expo app, Cloudflare server, AnimeSchedule times).
+- **Exists:** the harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`, and the first version, `docs/specs/first-version.md` (Expo app, Cloudflare server, AnimeSchedule times); status per layer: `docs/specs/README.md`. **Planned:** the store release, one approved spec at a time (`docs/handoffs/release.md`).
 
 ## Commands
 
