@@ -52,5 +52,5 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 - Hermes may lack `AbortSignal.timeout`.
 - Every screen is built on `Screen`, and its name is in `SCREENS`. `credit.test.ts` calls it as a function, so it has no hooks.
 - Android draws under its bars and the keyboard: `App.tsx` pads for them, without a safe-area library.
-- The app is always light. `App.tsx` sets dark status bar icons, or they are white on white when the phone is in dark mode. Checked only on a phone.
+- The app is always light. `App.tsx` sets dark status bar icons, or they are white on white when the phone is in dark mode. Only a phone can prove it.
 - Unit tests don't prove the native side or the EAS build. AC-4 (live) does.

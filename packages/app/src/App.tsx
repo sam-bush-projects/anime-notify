@@ -142,7 +142,7 @@ export function App() {
   return (
     // Android draws the app under its bars and the keyboard.
     <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-      {/* The app is always light, so its bar icons stay dark when the phone is in dark mode. */}
+      {/* The app is always light, so its status bar icons stay dark when the phone is in dark mode. */}
       <StatusBar barStyle="dark-content" />
       <View style={styles.insets}>
         <View style={hidden("my-shows")}>
