@@ -279,18 +279,20 @@ AC → test, in `packages/server/test/alert-job.test.ts`, all through `worker.sc
 - AC-14: the fetch moves the episode, no push; the next minute's fetch fails, no push; at the new time, one push. Nothing is sent when the fresh timetable marks it `delayed-air`, or lists it next week while this week's fetch fails.
 - AC-15: with a failing AnimeSchedule, a timetable of 30 and 60 minutes sends, 61 and 90 doesn't. One failed week of 90 minutes holds the alert until a fetch works. A week with no stored time counts as too old.
 - AC-16: episodes 1 to 4, and 5 alone; exact title and body.
-- AC-17: two runs, in turn and at once, send each follower one push. What the next run sends after Expo: 400 and 429 give 1; a throw, a timeout, 500, invalid JSON and an error ticket give 0. The alert is recorded before the request. 101 followers get one push each, at most 100 in a request.
-- AC-10 → `schedule.test.ts`: the cron test changes to `* * * * *`, because one trigger serves both. 12:14 with nothing due fetches nothing, 12:15 fetches three, 12:15 with one due still three, 12:07 with one due three.
+- AC-17: two runs, in turn and at once (`Promise.all`), send each follower one push. What the next run sends after Expo: 400, 429 and a 500 with an `errors` list give 1; a throw, a timeout, a 500 without one, a 200 with invalid JSON and an error ticket give 0. The alert is recorded before the request. 101 followers get one push each, at most 100 in a request.
+- AC-10 → `schedule.test.ts`: the cron test changes to `* * * * *`, because one trigger serves both. 12:14 with nothing due fetches nothing, 12:15 fetches three, 12:15 with one due still three, 12:07 with one due three. Two listings of one episode in one week, through the refresh, in both orders of the answer: the later one is stored, also when it is delayed or when a `raw` one is later still; at the same time, the delayed one.
+- Not a criterion, named AC-17: no log line holds a push token or a device key hash, whatever Expo answers. Another test, named after no criterion, in `schedule.test.ts`: `wrangler.jsonc` sets `preview_urls` to false and `workers_dev` to true.
 
 Files, in order:
 
 1. Tests.
-2. `src/push.ts`: `sendPush()` returns `"ok" | "refused" | "failed"`. Refused is any 4xx: nothing was accepted, safe to send again. Failed is everything else that isn't ok: something may have been accepted.
-3. `src/schedule.ts`: `refreshSchedule()` returns true when all three weeks were fetched. `isScheduleFresh(db, now)`: all three weeks have a row at most 60 minutes old.
-4. `src/alert-job.ts`: `runMinute(db, send, token, now)`. On a quarter hour (`now % 900_000 < 60_000`) it refreshes first. Then `dueAlerts()`; none ends the run. If it hasn't refreshed yet, it does, and applies the rule again. If the fetch failed and the schedule isn't fresh, it ends. It records the first 100 (`INSERT … SELECT … FROM json_each(?) WHERE key_hash IN (SELECT key_hash FROM devices) ON CONFLICT DO NOTHING RETURNING …`), sends only the rows it inserted, and deletes exactly those when refused. On ok it logs `alert sent` and the count.
-5. `src/index.ts`: `scheduled` calls `runMinute`; `/test-push` gives 202 only for `"ok"`.
-6. `wrangler.jsonc`: `"crons": ["* * * * *"]`.
-7. Docs, and a rollout row: a connector deploy must set the cron to `* * * * *` in its separate call.
+2. `src/push.ts`: `sendPush()` returns `"ok" | "refused" | "failed"`. Refused is any 4xx, or a 5xx whose JSON body has an `errors` list: nothing was accepted, safe to send again. Failed is everything else that isn't ok: something may have been accepted.
+3. `src/listing.ts`: `countingListings(entries)`, one entry per show and first episode: a `sub` one before any other, then the later, then the delayed one. `latestListings()` uses it and keeps its behaviour. `replaceWeek()` stores only what it returns, because the table has one row per week and episode.
+4. `src/schedule.ts`: `refreshSchedule()` returns true when all three weeks were fetched. `isScheduleFresh(db, now)`: all three weeks have a row at most 60 minutes old.
+5. `src/alert-job.ts`: `runMinute(db, send, token, now)`. On a quarter hour (`now % 900_000 < 60_000`) it refreshes first. Then `dueAlerts()`; none ends the run. If it hasn't refreshed yet, it does, and applies the rule again. If the fetch failed and the schedule isn't fresh, it ends. It records the first 100 (`INSERT … SELECT … FROM json_each(?) WHERE key_hash IN (SELECT key_hash FROM devices) ON CONFLICT DO NOTHING RETURNING …`), sends only the rows it inserted, and deletes exactly those when refused. On ok it logs `alert sent` and the count.
+6. `src/index.ts`: `scheduled` calls `runMinute`; `/test-push` gives 202 only for `"ok"`.
+7. `wrangler.jsonc`: `"crons": ["* * * * *"]`, `"workers_dev": true`, `"preview_urls": false` (`wrangler deploy` turned preview URLs on).
+8. Docs, and a rollout row: a connector deploy must set the cron to `* * * * *` in its separate call.
 
 Decisions: one cron trigger, because two would start together each quarter hour and race. Time is `scheduledTime` throughout. Over 100 alerts, the rest stay unrecorded and go out the next minute; slice 14 replaces that with a loop that records, sends and settles each 100. An error ticket is logged and not sent again until slice 14 reads tickets and receipts.
 
@@ -311,15 +313,15 @@ Risks: a mixed request can be refused as a whole because of one token (see Lesso
 | 9   | merged      | claude/project-thread-7bag63            | #87 |
 | 10  | merged      | claude/project-thread-tj1dfl            | #88 |
 | 11  | merged      | claude/project-thread-q2qhe0            | #92 |
-| 12  | in review   | claude/project-thread-qq6497            |     |
-| 13  | not started |                                         |     |
+| 12  | merged      | claude/project-thread-qq6497            | #93 |
+| 13  | in review   | claude/project-thread-434bvl            |     |
 | 14  | not started |                                         |     |
 
 ## Next session
 
-Start line: `Build slice 13 of docs/specs/first-version.md`, in a new session from latest main.
+Start line: `Build slice 14 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 12 is on `claude/project-thread-qq6497`, last `pnpm check` passed, next action its PR merges (Sam merges it: it has a migration), then the "Slice 12 rollout" row in `docs/setup.md`. The "Slice 11 rollout" and "Slice 11 app build" rows are open too. Slice 13 is planned above; slice 14 is not: run `planner` for it, and give it the Lessons on Expo.
+Now: slice 13 is on `claude/project-thread-434bvl`, last `pnpm check` passed, next action its PR merges, then the "Slice 13 rollout" row in `docs/setup.md`, after the "Slice 12 rollout" one. The "Slice 11 app build" and "Status bar app build" rows are open too. Slice 14 is not planned: run `planner` for it, and give it the Lessons on Expo and on the alert job.
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -340,7 +342,9 @@ Lessons:
 - AnimeSchedule's timetable gives London local times unless the call sends `tz=UTC`.
 - Test the cron through the default export: `worker.scheduled({ scheduledTime }, env)`, with the global `fetch` stubbed by `send`, as `schedule.test.ts` does.
 - `src/listing.ts` picks the listing that counts. The alert rule calls `latestListings()` and never repeats it. `followedEntries()` in `src/schedule.ts` reads one device's entries; the alert job needs those of every followed show.
-- Expo (docs read 2027-01-02): a whole request fails with a 4xx or 5xx and an `errors` list, and 429 and 5xx may be retried. So slice 13 may treat a 5xx whose body has an `errors` list as refused. One token of another Expo project fails the whole request (`PUSH_TOO_MANY_EXPERIENCE_IDS`, with the tokens under `details`), and registration takes any well-formed token. Slice 14 must set such tokens aside, or one stranger's token blocks alerts. Do it before the public release.
-- `dueAlerts()` in `src/alert-rule.ts` returns what is due, oldest listing first, and writes nothing: slice 13 records in `alerts`. `timetable_weeks` holds when each stored week was last fetched; a week with no row counts as too old.
+- Expo (docs read 2027-01-02): a whole request fails with a 4xx or 5xx and an `errors` list, and 429 and 5xx may be retried. So `sendPush()` gives `refused`, which is safe to send again, for a 4xx and for a 5xx whose body has an `errors` list, and `failed` for the rest. One token of another Expo project fails the whole request (`PUSH_TOO_MANY_EXPERIENCE_IDS`, with the tokens under `details`), and registration takes any well-formed token. Slice 14 must set such tokens aside, or one stranger's token blocks alerts. Do it before the public release.
+- `dueAlerts()` in `src/alert-rule.ts` returns what is due, oldest listing first, and writes nothing: `runMinute()` in `src/alert-job.ts` records in `alerts`, sends, and removes the records when Expo refused. `timetable_weeks` holds when each stored week was last fetched; a week with no row counts as too old.
+- `runMinute()` sends at most 100 alerts a minute. Slice 14 turns its last part (record, send, settle) into a loop over batches of 100. An error ticket makes the whole batch `failed`, so no `alert sent` line is logged for it, and nobody reads the ticket yet.
+- `dueAlerts()` now runs every minute and reads the entries of every followed show. If D1's daily row reads become a limit, narrow that query, but keep every listing of an episode in it, or an earlier one could alert.
 - In a cloud session the default Node is 22: `nvm install`, then put its `bin` first in `PATH` in every shell, in the agents' too.
 - A deploy through the Cloudflare connector sets the cron trigger in a separate call (`PUT …/workers/scripts/anime-notify/schedules`), and `keep_bindings: ["secret_text"]` keeps the AnimeSchedule token.

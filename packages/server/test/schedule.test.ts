@@ -44,11 +44,14 @@ function refreshing() {
   const stored = () => context.rows("timetable");
   /** The weeks asked for since the last call of this. */
   const asked = () =>
-    context.send.mock.calls.splice(0).map(([url]) => {
-      const query = new URL(url).searchParams;
-      expect(query.get("tz")).toBe("UTC");
-      return `${query.get("year")}-${query.get("week")}`;
-    });
+    context.send.mock.calls
+      .splice(0)
+      .filter(([url]) => url.includes("/timetables/"))
+      .map(([url]) => {
+        const query = new URL(url).searchParams;
+        expect(query.get("tz")).toBe("UTC");
+        return `${query.get("year")}-${query.get("week")}`;
+      });
   return { ...context, answers, run, stored, asked };
 }
 
@@ -190,10 +193,54 @@ describe("first-version", () => {
     expect(log).not.toHaveBeenCalled();
   });
 
-  it("AC-10: the cron runs every 15 minutes", () => {
+  const config = () => {
     const url = new URL("../wrangler.jsonc", import.meta.url);
-    const { config } = ts.parseConfigFileTextToJson(url.pathname, readFileSync(url, "utf8"));
-    expect(config).toMatchObject({ triggers: { crons: ["*/15 * * * *"] } });
+    return ts.parseConfigFileTextToJson(url.pathname, readFileSync(url, "utf8")).config as object;
+  };
+
+  it("AC-10: the cron runs every minute", () => {
+    expect(config()).toMatchObject({ triggers: { crons: ["* * * * *"] } });
+  });
+
+  it("the Worker has its workers.dev address and no preview addresses", () => {
+    expect(config()).toMatchObject({ workers_dev: true, preview_urls: false });
+  });
+
+  it.each([
+    ["12:14", false, 0],
+    ["12:15", false, 3],
+    ["12:15", true, 3],
+    ["12:07", true, 3],
+  ])("AC-10: at %s, with an episode due: %s, it fetches %i weeks", async (time, due, count) => {
+    const { run, answers, asked, send, env, register, follow } = refreshing();
+    answers["2026-53"] = [{ ...w53[0]!, episodeDate: "2027-01-01T12:01:00Z" }];
+    await run();
+    const show = env.DB.prepare("INSERT INTO shows VALUES ('xingmen', 'Xing Men', NULL, '[]')");
+    await show.run();
+    if (due) await follow(await register("ExponentPushToken[one]"), "xingmen");
+    asked();
+    await run(`2027-01-01T${time}:00Z`);
+    const pushed = send.mock.calls.filter(([url]) => url.includes("exp.host"));
+    expect(pushed).toHaveLength(due ? 1 : 0);
+    expect(asked()).toHaveLength(count);
+  });
+
+  const early = { ...w53[0]!, episodeDate: "2026-12-31T02:00:00Z" };
+  const late = { ...early, episodeDate: "2026-12-31T03:00:00Z" };
+  const delayed = (entry: Entry) => ({ ...entry, airingStatus: "delayed-air" });
+  const raw = { ...early, episodeDate: "2026-12-31T04:00:00Z", airType: "raw" };
+  it.each([
+    ["the later one", [early, late], late],
+    ["the later one when it is delayed", [early, delayed(late)], delayed(late)],
+    ["the later sub one when a raw one is later still", [early, late, raw], late],
+    ["the delayed one of two at the same time", [early, delayed(early)], delayed(early)],
+  ])("AC-10: of two listings in one week it stores %s", async (_name, listed, counting) => {
+    for (const order of [listed, listed.toReversed()]) {
+      const { run, stored, answers } = refreshing();
+      Object.assign(answers, { "2026-52": [], "2026-53": order, "2027-1": [] });
+      await run();
+      same(stored(), expected({ "2026-53": [counting] }));
+    }
   });
 
   it("AC-29: on Monday it fetches last week again and keeps its late Sunday entry", async () => {

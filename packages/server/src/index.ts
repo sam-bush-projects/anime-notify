@@ -1,10 +1,10 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { runMinute } from "./alert-job.js";
 import { isPushToken } from "./device-key.js";
 import { type Device, findDevice, register, replacePushToken } from "./devices.js";
 import { follow, listFollows, unfollow } from "./follows.js";
 import { isOverLimit, type Limiters } from "./limits.js";
 import { type Send, sendPush } from "./push.js";
-import { refreshSchedule } from "./schedule.js";
 import { normalizeQuery, searchShows } from "./shows.js";
 
 export type Env = { DB: D1Database; ANIMESCHEDULE_TOKEN: string } & Limiters;
@@ -93,7 +93,7 @@ async function putDevice({ request, env }: Context, device: Device): Promise<Res
 async function postTestPush({ send }: Context, device: Device): Promise<Response> {
   if (device.pushToken === null) return empty(409);
   const message = { to: device.pushToken, title: "anime-notify", body: "Test push: alerts work." };
-  return empty((await sendPush(send, [message])) ? 202 : 502);
+  return empty((await sendPush(send, [message])) === "ok" ? 202 : 502);
 }
 
 async function getShows({ request, env, send }: Context): Promise<Response> {
@@ -147,5 +147,5 @@ export default {
   fetch: (request: Request, env: Env) => handle(request, env, send),
   // The cron trigger in wrangler.jsonc.
   scheduled: ({ scheduledTime }: { scheduledTime: number }, env: Env) =>
-    refreshSchedule(env.DB, send, env.ANIMESCHEDULE_TOKEN, scheduledTime),
+    runMinute(env.DB, send, env.ANIMESCHEDULE_TOKEN, scheduledTime),
 };

@@ -11,8 +11,11 @@
       "migrations_dir": "migrations",
     },
   ],
-  // The timetable refresh (src/schedule.ts).
-  "triggers": { "crons": ["*/15 * * * *"] },
+  // The alert job (src/alert-job.ts), which also refreshes the timetable each quarter hour.
+  "triggers": { "crons": ["* * * * *"] },
+  "workers_dev": true,
+  // `wrangler deploy` turns preview addresses on unless told not to.
+  "preview_urls": false,
   // Requests per minute and network address (src/limits.ts). A namespace_id is one counter.
   "ratelimits": [
     { "name": "LIMIT_REGISTER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },

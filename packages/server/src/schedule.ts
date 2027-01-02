@@ -1,8 +1,11 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { fetchTimetable, type TimetableEntry } from "./animeschedule.js";
+import { countingListings } from "./listing.js";
 import type { Send } from "./push.js";
 
 const WEEK_MS = 7 * 24 * 60 * 60_000;
+/** The oldest a stored week may be for an alert, when it can't be fetched again. */
+const FRESH_MS = 60 * 60_000;
 
 /** The ISO week in UTC, with the ISO week's year: both are those of the week's Thursday. */
 function isoWeek(time: number) {
@@ -16,9 +19,12 @@ function isoWeek(time: number) {
 export const isoWeeks = (now: number) =>
   [-1, 0, 1].map((offset) => isoWeek(now + offset * WEEK_MS));
 
+const weekKey = ({ year, week }: { year: number; week: number }) => `${year}-${week}`;
+
 /** Makes the stored week equal to the entries. Unchanged rows are not written. */
 function replaceWeek(db: D1Database, week: string, entries: TimetableEntry[]) {
-  const json = JSON.stringify(entries);
+  // The table has one row per week and episode.
+  const json = JSON.stringify(countingListings(entries));
   return [
     db
       .prepare(
@@ -78,16 +84,31 @@ const stampWeek = (db: D1Database, week: string, now: number) =>
     )
     .bind(week, now);
 
-/** Fetches the three weeks and stores them. A week that fails keeps its rows and fetch time. */
+/** True when each of the three weeks was fetched at most 60 minutes ago. */
+export async function isScheduleFresh(db: D1Database, now: number): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT count(*) AS fresh FROM timetable_weeks
+       WHERE week IN (?, ?, ?) AND fetched_at >= ?`,
+    )
+    .bind(...isoWeeks(now).map(weekKey), now - FRESH_MS)
+    .first<{ fresh: number }>();
+  return row?.fresh === 3;
+}
+
+/**
+ * Fetches the three weeks and stores them. A week that fails keeps its rows and fetch time. True
+ * when all three were fetched.
+ */
 export async function refreshSchedule(
   db: D1Database,
   send: Send,
   token: string,
   now: number,
-): Promise<void> {
+): Promise<boolean> {
   const weeks = await Promise.all(
     isoWeeks(now).map(async ({ year, week }) => ({
-      key: `${year}-${week}`,
+      key: weekKey({ year, week }),
       entries: await fetchTimetable(send, token, { year, week }),
     })),
   );
@@ -101,4 +122,5 @@ export async function refreshSchedule(
       entries ? [...replaceWeek(db, key, entries), stampWeek(db, key, now)] : [],
     ),
   ]);
+  return weeks.every(({ entries }) => entries !== null);
 }
