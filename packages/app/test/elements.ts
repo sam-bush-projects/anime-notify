@@ -3,6 +3,7 @@ type Props = {
   onPress?: () => void;
   accessibilityLabel?: string;
   disabled?: boolean;
+  style?: unknown;
   data?: readonly unknown[];
   renderItem?: (info: { item: unknown }) => unknown;
 };

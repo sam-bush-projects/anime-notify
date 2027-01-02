@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { Screen, SCREENS } from "../src/Screen";
+import { themeFor } from "../src/theme";
 import { elements, text } from "./elements";
 
 const openURL = vi.hoisted(() => vi.fn<(url: string) => Promise<void>>(async () => {}));
@@ -19,7 +20,7 @@ describe("first-version", () => {
 
   it.each(SCREENS)("AC-8: the %s screen has the credit, linked to AnimeSchedule", (name) => {
     openURL.mockClear();
-    const link = elements(Screen({ name, children: null })).find(
+    const link = elements(Screen({ name, theme: themeFor("light"), children: null })).find(
       ({ props }) => props.onPress && text(props.children) === "Powered by AnimeSchedule.net",
     );
     expect(link).toBeDefined();

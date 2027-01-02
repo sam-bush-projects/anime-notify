@@ -5,8 +5,10 @@ import { type MyShowsState, nextEpisodeText } from "./my-shows";
 import { Screen } from "./Screen";
 import { ShowRow } from "./ShowRow";
 import { NOTIFICATIONS_OFF } from "./test-push";
+import type { Theme } from "./theme";
 
 type Props = {
+  theme: Theme;
   state: MyShowsState;
   off: boolean;
   onRetry: () => void;
@@ -19,27 +21,31 @@ function statusText({ status, message, shows }: MyShowsState): string {
   return status === "loading" ? "Loading…" : "No shows yet. Search for a show to follow it.";
 }
 
-export function MyShowsScreen({ state, off, onRetry, onChange, children }: Props) {
+export function MyShowsScreen({ theme, state, off, onRetry, onChange, children }: Props) {
   return (
-    <Screen name="my-shows">
+    <Screen name="my-shows" theme={theme}>
       {off ? (
         <>
-          <Text style={styles.text}>{NOTIFICATIONS_OFF}</Text>
+          <Text style={[styles.text, { color: theme.text }]}>{NOTIFICATIONS_OFF}</Text>
           <Text
             accessibilityRole="link"
             onPress={() => void Linking.openSettings().catch(() => {})}
-            style={styles.link}
+            style={[styles.link, { color: theme.link }]}
           >
             Open settings
           </Text>
         </>
       ) : null}
       {/* Always rendered, so screen readers hear it change. */}
-      <Text accessibilityLiveRegion="polite" style={styles.text}>
+      <Text accessibilityLiveRegion="polite" style={[styles.text, { color: theme.text }]}>
         {statusText(state)}
       </Text>
       {state.status === "error" ? (
-        <Text accessibilityRole="button" onPress={onRetry} style={styles.link}>
+        <Text
+          accessibilityRole="button"
+          onPress={onRetry}
+          style={[styles.link, { color: theme.link }]}
+        >
           Retry
         </Text>
       ) : null}
@@ -48,6 +54,7 @@ export function MyShowsScreen({ state, off, onRetry, onChange, children }: Props
         keyExtractor={(show) => show.id}
         renderItem={({ item }) => (
           <ShowRow
+            theme={theme}
             show={item}
             detail={item.nextEpisode === undefined ? undefined : nextEpisodeText(item.nextEpisode)}
             follows={state}
@@ -62,7 +69,7 @@ export function MyShowsScreen({ state, off, onRetry, onChange, children }: Props
 }
 
 const styles = StyleSheet.create({
-  text: { fontSize: 16, textAlign: "center", color: "#111" },
-  link: { padding: 12, fontSize: 18, textAlign: "center", color: "#1a5fb4" },
+  text: { fontSize: 16, textAlign: "center" },
+  link: { padding: 12, fontSize: 18, textAlign: "center" },
   list: { flex: 1 },
 });

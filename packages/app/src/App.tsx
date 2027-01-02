@@ -7,6 +7,7 @@ import {
   StatusBar,
   StyleSheet,
   Text,
+  useColorScheme,
   View,
 } from "react-native";
 import {
@@ -27,6 +28,7 @@ import { createRegistration } from "./registration";
 import { SCREENS } from "./Screen";
 import { SearchScreen } from "./SearchScreen";
 import { NOTIFICATIONS_OFF, runRegistration, runTestPush } from "./test-push";
+import { themeFor } from "./theme";
 
 // Expo builds the value into the app only where it is read by this exact name.
 const baseUrl = process.env.EXPO_PUBLIC_API_URL;
@@ -60,6 +62,8 @@ function connect(
 }
 
 export function App() {
+  // Renders again when the phone's setting changes. Nothing remounts, so a search stays.
+  const theme = themeFor(useColorScheme());
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(baseUrl ? "" : "This build has no server address.");
   const [reset, setReset] = useState("");
@@ -141,12 +145,15 @@ export function App() {
   const hidden = (name: (typeof SCREENS)[number]) => [styles.fill, tab !== name && styles.hidden];
   return (
     // Android draws the app under its bars and the keyboard.
-    <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-      {/* The app is always light, so its status bar icons stay dark when the phone is in dark mode. */}
-      <StatusBar barStyle="dark-content" />
+    <KeyboardAvoidingView
+      behavior="padding"
+      style={[styles.fill, { backgroundColor: theme.background }]}
+    >
+      <StatusBar barStyle={theme.statusBar} />
       <View style={styles.insets}>
         <View style={hidden("my-shows")}>
           <MyShowsScreen
+            theme={theme}
             state={follows}
             off={off}
             onRetry={() => refresh(false)}
@@ -157,20 +164,20 @@ export function App() {
               accessibilityState={{ disabled, busy }}
               disabled={disabled}
               onPress={() => baseUrl && onPress(baseUrl)}
-              style={[styles.button, disabled && styles.disabled]}
+              style={[styles.button, { backgroundColor: theme.link }, disabled && styles.disabled]}
             >
-              <Text style={styles.buttonText}>Send a test push</Text>
+              <Text style={[styles.buttonText, { color: theme.onLink }]}>Send a test push</Text>
             </Pressable>
           </MyShowsScreen>
         </View>
         <View style={hidden("search")}>
-          <SearchScreen search={search} follows={follows} onChange={onChange} />
+          <SearchScreen theme={theme} search={search} follows={follows} onChange={onChange} />
         </View>
         {/* Two lines, so a message never hides the reset. Always rendered, for screen readers. */}
-        <Text accessibilityLiveRegion="polite" style={styles.message}>
+        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.text }]}>
           {reset}
         </Text>
-        <Text accessibilityLiveRegion="polite" style={styles.message}>
+        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.text }]}>
           {followProblem || (tab === "my-shows" && message === NOTIFICATIONS_OFF ? "" : message)}
         </Text>
         <View accessibilityRole="tablist" style={styles.tabs}>
@@ -185,7 +192,15 @@ export function App() {
               }}
               style={styles.tab}
             >
-              <Text style={[styles.tabText, tab === name && styles.selected]}>{TABS[name]}</Text>
+              <Text
+                style={[
+                  styles.tabText,
+                  { color: theme.quiet },
+                  tab === name && [styles.selected, { color: theme.link }],
+                ]}
+              >
+                {TABS[name]}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -195,16 +210,16 @@ export function App() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: "#fff" },
+  fill: { flex: 1 },
   // 48 is Android's tallest navigation bar, the three buttons.
   insets: { flex: 1, paddingTop: StatusBar.currentHeight ?? 0, paddingBottom: 48 },
   hidden: { display: "none" },
-  button: { padding: 12, borderRadius: 8, backgroundColor: "#1a5fb4" },
+  button: { padding: 12, borderRadius: 8 },
   disabled: { opacity: 0.5 },
-  buttonText: { fontSize: 18, textAlign: "center", color: "#fff" },
-  message: { paddingHorizontal: 24, fontSize: 16, textAlign: "center", color: "#111" },
+  buttonText: { fontSize: 18, textAlign: "center" },
+  message: { paddingHorizontal: 24, fontSize: 16, textAlign: "center" },
   tabs: { flexDirection: "row" },
   tab: { flex: 1, padding: 12 },
-  tabText: { fontSize: 16, textAlign: "center", color: "#555" },
-  selected: { fontWeight: "bold", color: "#1a5fb4" },
+  tabText: { fontSize: 16, textAlign: "center" },
+  selected: { fontWeight: "bold" },
 });

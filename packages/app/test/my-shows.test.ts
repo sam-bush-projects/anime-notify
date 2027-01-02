@@ -3,6 +3,7 @@ import { ApiError, type Follow } from "../src/api";
 import { createMyShows, type MyShowsState, nextEpisodeText, NO_SHOWS } from "../src/my-shows";
 import { MyShowsScreen } from "../src/MyShowsScreen";
 import { ShowRow } from "../src/ShowRow";
+import { themeFor } from "../src/theme";
 import { elements, text } from "./elements";
 
 const openSettings = vi.hoisted(() => vi.fn<() => Promise<void>>(async () => {}));
@@ -45,7 +46,14 @@ function world() {
 
 const onChange = vi.fn<(show: Follow, followed: boolean) => void>();
 function screen(state: Partial<MyShowsState>, off = false, onRetry = () => {}) {
-  const props = { state: { ...NO_SHOWS, ...state }, off, onRetry, onChange, children: null };
+  const props = {
+    theme: themeFor("light"),
+    state: { ...NO_SHOWS, ...state },
+    off,
+    onRetry,
+    onChange,
+    children: null,
+  };
   const tree = elements(MyShowsScreen(props));
   const list = tree.find(({ props }) => props.renderItem)?.props;
   const rows = (list?.data ?? []).flatMap((item) => elements(list!.renderItem!({ item })));
@@ -153,7 +161,9 @@ describe("first-version", () => {
     button.onPress!();
     expect(onChange.mock.calls).toEqual([[a, false]]);
     expect(screen({ shows: [a], busy: ["a"] }).button("Unfollow")!.disabled).toBe(true);
-    const row = elements(ShowRow({ show: b, follows: NO_SHOWS, onChange }));
+    const row = elements(
+      ShowRow({ theme: themeFor("light"), show: b, follows: NO_SHOWS, onChange }),
+    );
     const follow = row.find(({ props }) => props.onPress)!.props;
     expect(follow.accessibilityLabel).toBe(`Follow ${b.title}`);
     expect(text(follow.children)).toBe("Follow");
