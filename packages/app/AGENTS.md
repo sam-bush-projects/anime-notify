@@ -22,6 +22,7 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 | `src/MyShowsScreen.tsx` | "My shows": the list, notifications off, retry. No hooks.            |
 | `src/SearchScreen.tsx`  | Search field and results.                                            |
 | `src/ShowRow.tsx`       | One show with its follow button, on both screens. No hooks.          |
+| `src/theme.ts`          | `themeFor()`: the light and dark colours.                            |
 | `src/my-shows.ts`       | `createMyShows()`: followed shows. `nextEpisodeText()`.              |
 | `src/api.ts`            | One function per server call, and `ApiError`.                        |
 | `src/search.ts`         | `createSearch()`: wait for typing to stop, keep the last answer.     |
@@ -41,6 +42,7 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 - `docs/specs/first-version.md`, slice 8 → the AC-9 tests in `test/api.test.ts` (AC-9)
 - `docs/specs/first-version.md`, slice 9 → `test/my-shows.test.ts`, and the AC-7 and AC-8 tests in `search.test.ts` and `credit.test.ts` (AC-25)
 - `docs/specs/first-version.md`, slice 11 → the AC-12 tests in `test/my-shows.test.ts` (AC-12)
+- `docs/specs/dark-theme.md`, slice 1 → `test/theme.test.ts` (AC-1, AC-2, AC-3)
 
 ## Gotchas
 
@@ -55,7 +57,7 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 - Unit tests don't prove Hermes's `Intl` time zone text. Check it on a phone.
 - Every screen is built on `Screen`, and its name is in `SCREENS`. `credit.test.ts` calls it as a function, so it has no hooks.
 - Android draws under its bars and the keyboard: `App.tsx` pads for them, without a safe-area library.
-- The app is always light. `App.tsx` sets dark status bar icons, or they are white on white when the phone is in dark mode. Only a phone can prove it.
+- In `src/`, colour values live only in `theme.ts`; a test scans `src/`, comments included. Components take a required `theme` prop. Only a phone proves the light and dark switch.
 - Android draws the notification and monochrome icons from transparency alone: keep them white on transparent, or they show as a solid square.
 - An icon change needs a new app build.
 - Unit tests don't prove the native side or the EAS build. AC-4 (live) does.

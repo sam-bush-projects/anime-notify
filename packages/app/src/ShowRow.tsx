@@ -1,8 +1,10 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import type { Follow } from "./api";
 import type { MyShowsState } from "./my-shows";
+import type { Theme } from "./theme";
 
 type Props = {
+  theme: Theme;
   show: Follow;
   detail?: string | undefined;
   follows: MyShowsState;
@@ -10,7 +12,7 @@ type Props = {
 };
 
 /** One show with its follow button. No hooks. */
-export function ShowRow({ show, detail, follows, onChange }: Props) {
+export function ShowRow({ theme, show, detail, follows, onChange }: Props) {
   const followed = follows.shows.some(({ id }) => id === show.id);
   const busy = follows.busy.includes(show.id);
   const label = followed ? "Unfollow" : "Follow";
@@ -20,8 +22,10 @@ export function ShowRow({ show, detail, follows, onChange }: Props) {
       <View accessible style={styles.about}>
         {show.image ? <Image source={{ uri: show.image }} style={styles.image} /> : null}
         <View style={styles.details}>
-          <Text style={styles.title}>{show.title}</Text>
-          {detail === undefined ? null : <Text style={styles.detail}>{detail}</Text>}
+          <Text style={[styles.title, { color: theme.text }]}>{show.title}</Text>
+          {detail === undefined ? null : (
+            <Text style={[styles.detail, { color: theme.quiet }]}>{detail}</Text>
+          )}
         </View>
       </View>
       <Pressable
@@ -32,7 +36,7 @@ export function ShowRow({ show, detail, follows, onChange }: Props) {
         onPress={() => onChange(show, !followed)}
         style={{ padding: 12, opacity: busy ? 0.5 : 1 }}
       >
-        <Text style={styles.buttonText}>{label}</Text>
+        <Text style={[styles.buttonText, { color: theme.link }]}>{label}</Text>
       </Pressable>
     </View>
   );
@@ -43,7 +47,7 @@ const styles = StyleSheet.create({
   about: { flex: 1, flexDirection: "row", gap: 12 },
   image: { width: 48, height: 68, borderRadius: 4 },
   details: { flex: 1 },
-  title: { fontSize: 16, color: "#111" },
-  detail: { fontSize: 14, color: "#555" },
-  buttonText: { fontSize: 16, color: "#1a5fb4" },
+  title: { fontSize: 16 },
+  detail: { fontSize: 14 },
+  buttonText: { fontSize: 16 },
 });

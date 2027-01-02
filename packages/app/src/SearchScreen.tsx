@@ -5,8 +5,10 @@ import type { MyShowsState } from "./my-shows";
 import { Screen } from "./Screen";
 import { createSearch, type SearchState } from "./search";
 import { ShowRow } from "./ShowRow";
+import type { Theme } from "./theme";
 
 type Props = {
+  theme: Theme;
   /** Null when there is no server to ask. */
   search: ((query: string) => Promise<Show[]>) | null;
   follows: MyShowsState;
@@ -20,13 +22,13 @@ function statusText(state: SearchState): string {
   return state.status === "error" ? state.message : "";
 }
 
-export function SearchScreen({ search, follows, onChange }: Props) {
+export function SearchScreen({ theme, search, follows, onChange }: Props) {
   const [state, setState] = useState<SearchState>({ status: "idle" });
   const [box] = useState(() => search && createSearch({ search, onState: setState }));
   useEffect(() => () => box?.stop(), [box]);
 
   return (
-    <Screen name="search">
+    <Screen name="search" theme={theme}>
       <TextInput
         accessibilityLabel="Search for a show"
         autoCorrect={false}
@@ -34,17 +36,17 @@ export function SearchScreen({ search, follows, onChange }: Props) {
         maxLength={200}
         onChangeText={box?.type}
         placeholder="Search for a show"
-        placeholderTextColor="#555"
+        placeholderTextColor={theme.quiet}
         returnKeyType="search"
-        style={styles.input}
+        style={[styles.input, { borderColor: theme.quiet, color: theme.text }]}
       />
       {/* Always rendered, so screen readers hear it change. */}
-      <Text accessibilityLiveRegion="polite" style={styles.status}>
+      <Text accessibilityLiveRegion="polite" style={[styles.status, { color: theme.text }]}>
         {statusText(state)}
       </Text>
       {state.status === "error" ? (
         <Pressable accessibilityRole="button" onPress={box?.retry} style={styles.retry}>
-          <Text style={styles.retryText}>Retry</Text>
+          <Text style={[styles.retryText, { color: theme.link }]}>Retry</Text>
         </Pressable>
       ) : null}
       <FlatList
@@ -53,6 +55,7 @@ export function SearchScreen({ search, follows, onChange }: Props) {
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
           <ShowRow
+            theme={theme}
             show={item}
             detail={item.services.join(", ")}
             follows={follows}
@@ -69,13 +72,11 @@ const styles = StyleSheet.create({
   input: {
     padding: 12,
     borderWidth: 1,
-    borderColor: "#555",
     borderRadius: 8,
     fontSize: 16,
-    color: "#111",
   },
-  status: { fontSize: 16, textAlign: "center", color: "#111" },
+  status: { fontSize: 16, textAlign: "center" },
   retry: { padding: 12 },
-  retryText: { fontSize: 18, textAlign: "center", color: "#1a5fb4" },
+  retryText: { fontSize: 18, textAlign: "center" },
   list: { flex: 1 },
 });
