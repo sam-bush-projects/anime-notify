@@ -31,3 +31,13 @@ export async function replacePushToken(
     .bind(pushToken, keyHash)
     .run();
 }
+
+/** Sets these push tokens aside. Their devices keep their rows and follows. */
+export async function dropPushTokens(db: D1Database, pushTokens: string[]): Promise<void> {
+  await db
+    .prepare(
+      "UPDATE devices SET push_token = NULL WHERE push_token IN (SELECT value FROM json_each(?))",
+    )
+    .bind(JSON.stringify(pushTokens))
+    .run();
+}

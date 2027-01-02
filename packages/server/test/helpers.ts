@@ -88,11 +88,19 @@ export const expoOk = () => Response.json({ data: [{ status: "ok", id: "ticket-1
 
 export const ANIME_TOKEN = "anime-token-for-tests"; // credential-scan: allow
 
+/** A made-up name of our Expo project, as `@<account>/<slug>`. */
+export const EXPERIENCE = "@owner/anime-notify";
+
 export function setup(reply: (url: string) => Response = expoOk) {
   const { db, sqlite } = fakeD1();
   const send = vi.fn<Send>(async (url) => reply(url));
   const limiters = fakeLimiters();
-  const env = { DB: db, ANIMESCHEDULE_TOKEN: ANIME_TOKEN, ...limiters } as unknown as Env;
+  const env = {
+    DB: db,
+    ANIMESCHEDULE_TOKEN: ANIME_TOKEN,
+    EXPO_EXPERIENCE: EXPERIENCE,
+    ...limiters,
+  } as unknown as Env;
   const call = (
     method: string,
     path: string,

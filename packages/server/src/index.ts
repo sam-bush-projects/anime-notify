@@ -7,7 +7,12 @@ import { isOverLimit, type Limiters } from "./limits.js";
 import { type Send, sendPush } from "./push.js";
 import { normalizeQuery, searchShows } from "./shows.js";
 
-export type Env = { DB: D1Database; ANIMESCHEDULE_TOKEN: string } & Limiters;
+export type Env = {
+  DB: D1Database;
+  ANIMESCHEDULE_TOKEN: string;
+  /** Our Expo project, `@<account>/<slug>`. Without it no push token is set aside. */
+  EXPO_EXPERIENCE?: string;
+} & Limiters;
 
 /** Every route that needs a device key. The router checks it before the handler runs. */
 export const KEYED_ROUTES = [
@@ -93,7 +98,7 @@ async function putDevice({ request, env }: Context, device: Device): Promise<Res
 async function postTestPush({ send }: Context, device: Device): Promise<Response> {
   if (device.pushToken === null) return empty(409);
   const message = { to: device.pushToken, title: "anime-notify", body: "Test push: alerts work." };
-  return empty((await sendPush(send, [message])) === "ok" ? 202 : 502);
+  return empty((await sendPush(send, [message])).outcome === "ok" ? 202 : 502);
 }
 
 async function getShows({ request, env, send }: Context): Promise<Response> {
@@ -147,5 +152,5 @@ export default {
   fetch: (request: Request, env: Env) => handle(request, env, send),
   // The cron trigger in wrangler.jsonc.
   scheduled: ({ scheduledTime }: { scheduledTime: number }, env: Env) =>
-    runMinute(env.DB, send, env.ANIMESCHEDULE_TOKEN, scheduledTime),
+    runMinute(env.DB, send, env.ANIMESCHEDULE_TOKEN, scheduledTime, env.EXPO_EXPERIENCE),
 };

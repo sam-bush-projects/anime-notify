@@ -17,13 +17,13 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 | ---------------------- | ----------------------------------------------------------------------- |
 | `src/index.ts`         | Worker entry: `handle()`, routes, `KEYED_ROUTES`, the cron handler.     |
 | `src/device-key.ts`    | Device key, its hash, the Expo push token check.                        |
-| `src/devices.ts`       | `register()`, `findDevice()`, `replacePushToken()`.                     |
+| `src/devices.ts`       | `register()`, `findDevice()`, `replacePushToken()`, `dropPushTokens()`. |
 | `src/shows.ts`         | `normalizeQuery()`, `searchShows()`: 10-minute reuse, shared call cap.  |
 | `src/follows.ts`       | `follow()`, `unfollow()`, `listFollows()`: stored shows only.           |
 | `src/schedule.ts`      | `isoWeeks()`, `refreshSchedule()`, the followed entries.                |
 | `src/listing.ts`       | `countingListings()`, `latestListings()`, `nextListing()`: which time.  |
 | `src/alert-rule.ts`    | `dueAlerts()`: which episode alerts are due.                            |
-| `src/alert-job.ts`     | `runMinute()`, the cron job: refresh, record, send.                     |
+| `src/alert-job.ts`     | `runMinute()`, the cron job: refresh, record, send in batches.          |
 | `src/animeschedule.ts` | `searchAnime()`, `fetchTimetable()`: the only calls to AnimeSchedule.   |
 | `src/limits.ts`        | `isOverLimit()`: one limiter per request, by route and address.         |
 | `src/push.ts`          | `Send`, `sendPush()`: one Expo request for an array of messages.        |
@@ -42,6 +42,7 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 - `docs/specs/first-version.md`, slice 11 → `test/listing.test.ts` (AC-28), the AC-11 tests in `test/follows.test.ts`
 - `docs/specs/first-version.md`, slice 12 → `test/alert-rule.test.ts` (AC-13)
 - `docs/specs/first-version.md`, slice 13 → `test/alert-job.test.ts` (AC-14 to AC-17)
+- `docs/specs/first-version.md`, slice 14 → `test/push.test.ts` (AC-18), with the job harness in `test/job.ts`
 
 ## Gotchas
 
@@ -53,7 +54,9 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 - Pick an episode's time only through `src/listing.ts`: it knows `raw`, delayed and moved entries.
 - Decide what to alert only through `dueAlerts()`. A handler or job never repeats the rule.
 - Take time from `Date.now()` and bind it: SQLite's clock ignores the tests' fake one.
-- Call Expo only through `sendPush()`. Never log Expo's message or a push token.
+- Call Expo only through `sendPush()`. Never log Expo's message or a push token. An error `code` is logged only when it looks like a code: Expo could put a token there.
+- `runMinute()` loops over the due alerts: batches of 100, at most 10 requests a run, the rest next minute.
+- `EXPO_EXPERIENCE` (a Worker secret, `@<account>/anime-notify`) names our Expo project. When Expo refuses a batch because it holds another project's tokens, those get a `NULL` push token and the rest go again. Without the secret, or when Expo doesn't list our name, nothing is set aside. Never write the real account name in the repo.
 - The alert job records before it sends, and removes the records only when Expo `refused` the request. Never log an `Alert` or a database error's text: they can hold a token or a key hash.
 - One cron trigger runs every minute and refreshes on the quarter hour. Don't add a second one: both would start together and race.
 - The D1 fake does not prove D1's own limits or behaviour, and the fake `send` does not prove Expo delivers. AC-4 (live) does.

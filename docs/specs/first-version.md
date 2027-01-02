@@ -79,6 +79,8 @@ People who watch subtitled anime have to check streaming sites to learn whether 
 - If any of the three weeks fails, the fetch counts as failed. The job then uses the stored timetable when every week in it is at most 60 minutes old. Otherwise it waits and tries again the next minute.
 - An entry that covers several episodes gives one alert that names the range.
 - The job records an alert before it sends it, so a crash can lose an alert but never repeat one. When Expo refuses a request, only the records of that request are removed and the job tries again the next minute. A timeout keeps the records, because Expo may have accepted the request.
+- When Expo refuses a request because some of its push tokens belong to another Expo project, the job takes those tokens off their devices and sends the rest again in the same run. Such a device keeps its follows and gets alerts again once it sends a good token.
+- A run makes at most 10 push requests of at most 100 messages. The rest go out the next minute.
 - The push title is the show's title. The body is `Episode 5 is due now with subtitles` or `Episodes 1–4 are due now with subtitles`.
 
 **App.**
@@ -148,6 +150,7 @@ AC-20, after the last slice. The secret is first needed for search (slice 6):
 ```sh
 cd packages/server
 pnpm exec wrangler secret put ANIMESCHEDULE_TOKEN # paste the token at the prompt
+pnpm exec wrangler secret put EXPO_EXPERIENCE # once: @<account>/anime-notify, the account as on expo.dev
 pnpm exec wrangler d1 migrations apply anime-notify --remote
 pnpm exec wrangler deploy
 pnpm exec wrangler tail # keep it open around the listed time
@@ -157,22 +160,23 @@ Expected: one push with the show's title within 3 minutes of the time in "My sho
 
 ## Slices
 
-| #   | ACs                        | What ships                                                                                                                                                                                      | Est. core lines |
-| --- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2                 | Walking skeleton: the server registers a phone, stores it and sends it a test push through Expo. Server only, and not deployed yet: the phone end is slice 3.                                   | 400             |
-| 2   | AC-21, AC-26               | Request limits on the routes from slice 1 and on every other request, before the first public deploy.                                                                                           | 150             |
-| 3   | AC-4                       | A minimal app that registers the phone and has the "Send a test push" button, with a unit test of its two server calls. The first deploy, on a real phone, proves the push path.                | 350             |
-| 4   | AC-23                      | The server half of registration: `PUT /devices/me`, and a replaced phone loses its follows. With the app's function that calls the new route, and the server tests of AC-22.                    | 300             |
-| 5   | AC-3, AC-22                | The app half: a saved key, denied permission, a changed push token, a lost key, a reinstall.                                                                                                    | 400             |
-| 6   | AC-5, AC-6, AC-27          | Show search on the server: `GET /shows`, from AnimeSchedule, with its own limit, the shared cap and the 10-minute reuse.                                                                        | 335             |
-| 7   | AC-7, AC-8                 | The app's search screen, with the credit.                                                                                                                                                       | 355             |
-| 8   | AC-9, AC-24                | Following on the server: follow, unfollow and list routes, from the stored shows. With the app's functions that call them.                                                                      | 260             |
-| 9   | AC-25                      | The app's "My shows" screen, and a follow button on each show in both screens.                                                                                                                  | 400             |
-| 10  | AC-10, AC-29               | The server keeps AnimeSchedule's subtitled timetable for last, this and next week, refreshed every 15 minutes.                                                                                  | 380             |
-| 11  | AC-11, AC-12, AC-28        | The next subtitled episode of each followed show in "My shows", from the stored schedule.                                                                                                       | 330             |
-| 12  | AC-13                      | The alert rule: which episode alerts are due, from the stored schedule. The server also stores when it last fetched each week, and handles unreadable entries. Nothing is sent yet.             | 400             |
-| 13  | AC-14, AC-15, AC-16, AC-17 | Episode alerts: the job that runs the alert rule every minute and sends the pushes.                                                                                                             | 400             |
-| 14  | AC-18, AC-19, AC-20        | Alerts for many people: batches, and removal of phones that uninstalled the app. One push token that makes Expo refuse a whole request is set aside, so that it can't hold up the other alerts. | 200             |
+| #   | ACs                        | What ships                                                                                                                                                                          | Est. core lines |
+| --- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-2                 | Walking skeleton: the server registers a phone, stores it and sends it a test push through Expo. Server only, and not deployed yet: the phone end is slice 3.                       | 400             |
+| 2   | AC-21, AC-26               | Request limits on the routes from slice 1 and on every other request, before the first public deploy.                                                                               | 150             |
+| 3   | AC-4                       | A minimal app that registers the phone and has the "Send a test push" button, with a unit test of its two server calls. The first deploy, on a real phone, proves the push path.    | 350             |
+| 4   | AC-23                      | The server half of registration: `PUT /devices/me`, and a replaced phone loses its follows. With the app's function that calls the new route, and the server tests of AC-22.        | 300             |
+| 5   | AC-3, AC-22                | The app half: a saved key, denied permission, a changed push token, a lost key, a reinstall.                                                                                        | 400             |
+| 6   | AC-5, AC-6, AC-27          | Show search on the server: `GET /shows`, from AnimeSchedule, with its own limit, the shared cap and the 10-minute reuse.                                                            | 335             |
+| 7   | AC-7, AC-8                 | The app's search screen, with the credit.                                                                                                                                           | 355             |
+| 8   | AC-9, AC-24                | Following on the server: follow, unfollow and list routes, from the stored shows. With the app's functions that call them.                                                          | 260             |
+| 9   | AC-25                      | The app's "My shows" screen, and a follow button on each show in both screens.                                                                                                      | 400             |
+| 10  | AC-10, AC-29               | The server keeps AnimeSchedule's subtitled timetable for last, this and next week, refreshed every 15 minutes.                                                                      | 380             |
+| 11  | AC-11, AC-12, AC-28        | The next subtitled episode of each followed show in "My shows", from the stored schedule.                                                                                           | 330             |
+| 12  | AC-13                      | The alert rule: which episode alerts are due, from the stored schedule. The server also stores when it last fetched each week, and handles unreadable entries. Nothing is sent yet. | 400             |
+| 13  | AC-14, AC-15, AC-16, AC-17 | Episode alerts: the job that runs the alert rule every minute and sends the pushes.                                                                                                 | 400             |
+| 14  | AC-18                      | Alerts for many people: batches of 100. A push token of another Expo project, which makes Expo refuse a whole request, is set aside, so that it can't hold up the other alerts.     | 400             |
+| 15  | AC-19, AC-20               | Phones that uninstalled the app are removed: the job reads Expo's tickets, and its receipts 15 minutes later.                                                                       | 330             |
 
 The first three slices were one. The planner estimated it at about 860 core lines, against a cap of 600. The split makes two exceptions to the usual rules:
 
@@ -237,6 +241,7 @@ Product-owner decisions, dated.
 - 2027-01-01: proposed: split slice 10 into the stored schedule (10) and the next episode (11), because together they are about 690 core lines against a cap of 600. Later slices move up by one. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 - 2027-01-02: proposed: split slice 12 into the alert rule (12) and the job that sends the alerts (13), because together they are about 750 core lines against a cap of 600. Batches move to slice 14. Also proposed, under Schedule: what an unreadable entry does, and which of two listings at the same time counts. Slice 12 builds them, because the alert rule depends on them. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 - 2027-01-02: proposed with slice 13, under Schedule: a week with no fully readable entry counts as a failed fetch, and two listings of one episode in one week are stored as the one that counts. Also, under Slices: slice 14 sets aside a push token that makes Expo refuse a whole request. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
+- 2027-01-02: proposed: split slice 14 into batches (14) and the removal of phones that uninstalled the app (15), because together they are about 700 core lines against a cap of 600. Also proposed, under Every minute: what happens to a push token of another Expo project, and at most 10 push requests a run. The name of our own Expo project is a Worker secret, because it holds the account name and the repo is public. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 
 ## Dependencies
 
