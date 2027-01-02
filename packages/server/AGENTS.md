@@ -1,6 +1,6 @@
 # packages/server
 
-The HTTP API: a Cloudflare Worker with a D1 database. It registers phones, replaces their push tokens, searches shows on AnimeSchedule, keeps each phone's follows and their next episodes, sends a test push through Expo, limits requests per address and stores the subtitled timetable every 15 minutes.
+The HTTP API: a Cloudflare Worker with a D1 database. It registers phones, replaces their push tokens, searches shows on AnimeSchedule, keeps each phone's follows and their next episodes, sends a test push through Expo, limits requests per address, stores the subtitled timetable every 15 minutes and decides which episode alerts are due. It sends none yet.
 
 ## Commands
 
@@ -20,8 +20,9 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 | `src/devices.ts`       | `register()`, `findDevice()`, `replacePushToken()`.                     |
 | `src/shows.ts`         | `normalizeQuery()`, `searchShows()`: 10-minute reuse, shared call cap.  |
 | `src/follows.ts`       | `follow()`, `unfollow()`, `listFollows()`: stored shows only.           |
-| `src/schedule.ts`      | `isoWeeks()`, `refreshSchedule()`, `followedEntries()`.                 |
+| `src/schedule.ts`      | `isoWeeks()`, `refreshSchedule()`, the followed entries.                |
 | `src/listing.ts`       | `isDelayed()`, `latestListings()`, `nextListing()`: which time counts.  |
+| `src/alert-rule.ts`    | `dueAlerts()`: which episode alerts are due.                            |
 | `src/animeschedule.ts` | `searchAnime()`, `fetchTimetable()`: the only calls to AnimeSchedule.   |
 | `src/limits.ts`        | `isOverLimit()`: one limiter per request, by route and address.         |
 | `src/push.ts`          | `Send`, `sendPush()`: one Expo request for an array of messages.        |
@@ -38,6 +39,7 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 - `docs/specs/first-version.md`, slice 8 → `test/follows.test.ts` (AC-9, AC-24)
 - `docs/specs/first-version.md`, slice 10 → `test/schedule.test.ts` (AC-10, AC-29)
 - `docs/specs/first-version.md`, slice 11 → `test/listing.test.ts` (AC-28), the AC-11 tests in `test/follows.test.ts`
+- `docs/specs/first-version.md`, slice 12 → `test/alert-rule.test.ts` (AC-13)
 
 ## Gotchas
 
@@ -47,6 +49,7 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 - `follows` rows cascade when a device is deleted or replaced. The follow routes never call AnimeSchedule.
 - Call AnimeSchedule only through `src/animeschedule.ts`. The token (`ANIMESCHEDULE_TOKEN`, a Worker secret) goes in its header only. Log a fixed text and the status. A 404 means that nothing matched a search; for a timetable week it is a failure.
 - Pick an episode's time only through `src/listing.ts`: it knows `raw`, delayed and moved entries.
+- Decide what to alert only through `dueAlerts()`. A handler or job never repeats the rule.
 - Take time from `Date.now()` and bind it: SQLite's clock ignores the tests' fake one.
 - Call Expo only through `sendPush()`. Never log Expo's message or a push token.
 - The D1 fake does not prove D1's own limits or behaviour, and the fake `send` does not prove Expo delivers. AC-4 (live) does.

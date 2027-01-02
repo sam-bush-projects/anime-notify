@@ -75,4 +75,11 @@ describe("first-version", () => {
     expect(latestListings([earlier, delayed])).toEqual([]);
     expect(latestListings([delayed, earlier])).toEqual([]);
   });
+
+  it("AC-28: of two listings at the same time, the delayed one wins", () => {
+    const sub = { ...entry, airsAt: 1000 };
+    const delayed = { ...sub, status: "delayed-air" };
+    expect(latestListings([sub, delayed])).toEqual([]);
+    expect(latestListings([delayed, sub])).toEqual([]);
+  });
 });

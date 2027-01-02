@@ -63,7 +63,8 @@ People who watch subtitled anime have to check streaming sites to learn whether 
 
 - A stored entry is identified by its week, show and first episode number. A successful fetch of a week replaces every stored entry of that week, and writes only rows that changed. A failed one changes nothing in that week.
 - An entry is delayed when it is marked `delayed-air`, or when its date is on or after `delayedFrom` and before `delayedUntil`.
-- An episode can be listed in several weeks. Only its latest listing counts. One domain module picks it, for "My shows" and for alerts.
+- An entry without a show, episode number or readable time is skipped. One whose delay dates can't be read counts as delayed until they can, so that it can't cause an early alert. Both are counted in the log.
+- An episode can be listed in several weeks. Only its latest listing counts. Of two at the same time, a delayed one counts. One domain module picks it, for "My shows" and for alerts.
 
 **Alert rule.** One domain module decides which alerts are due. Handlers and the job call it and never repeat it. An episode is due for a device when all of these are true:
 
@@ -156,21 +157,22 @@ Expected: one push with the show's title within 3 minutes of the time in "My sho
 
 ## Slices
 
-| #   | ACs                               | What ships                                                                                                                                                                       | Est. core lines |
-| --- | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2                        | Walking skeleton: the server registers a phone, stores it and sends it a test push through Expo. Server only, and not deployed yet: the phone end is slice 3.                    | 400             |
-| 2   | AC-21, AC-26                      | Request limits on the routes from slice 1 and on every other request, before the first public deploy.                                                                            | 150             |
-| 3   | AC-4                              | A minimal app that registers the phone and has the "Send a test push" button, with a unit test of its two server calls. The first deploy, on a real phone, proves the push path. | 350             |
-| 4   | AC-23                             | The server half of registration: `PUT /devices/me`, and a replaced phone loses its follows. With the app's function that calls the new route, and the server tests of AC-22.     | 300             |
-| 5   | AC-3, AC-22                       | The app half: a saved key, denied permission, a changed push token, a lost key, a reinstall.                                                                                     | 400             |
-| 6   | AC-5, AC-6, AC-27                 | Show search on the server: `GET /shows`, from AnimeSchedule, with its own limit, the shared cap and the 10-minute reuse.                                                         | 335             |
-| 7   | AC-7, AC-8                        | The app's search screen, with the credit.                                                                                                                                        | 355             |
-| 8   | AC-9, AC-24                       | Following on the server: follow, unfollow and list routes, from the stored shows. With the app's functions that call them.                                                       | 260             |
-| 9   | AC-25                             | The app's "My shows" screen, and a follow button on each show in both screens.                                                                                                   | 400             |
-| 10  | AC-10, AC-29                      | The server keeps AnimeSchedule's subtitled timetable for last, this and next week, refreshed every 15 minutes.                                                                   | 380             |
-| 11  | AC-11, AC-12, AC-28               | The next subtitled episode of each followed show in "My shows", from the stored schedule.                                                                                        | 330             |
-| 12  | AC-13, AC-14, AC-15, AC-16, AC-17 | Episode alerts: the alert rule and the job that runs it every minute.                                                                                                            | 350             |
-| 13  | AC-18, AC-19, AC-20               | Alerts for many people: batches, and removal of phones that uninstalled the app.                                                                                                 | 200             |
+| #   | ACs                        | What ships                                                                                                                                                                          | Est. core lines |
+| --- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-2                 | Walking skeleton: the server registers a phone, stores it and sends it a test push through Expo. Server only, and not deployed yet: the phone end is slice 3.                       | 400             |
+| 2   | AC-21, AC-26               | Request limits on the routes from slice 1 and on every other request, before the first public deploy.                                                                               | 150             |
+| 3   | AC-4                       | A minimal app that registers the phone and has the "Send a test push" button, with a unit test of its two server calls. The first deploy, on a real phone, proves the push path.    | 350             |
+| 4   | AC-23                      | The server half of registration: `PUT /devices/me`, and a replaced phone loses its follows. With the app's function that calls the new route, and the server tests of AC-22.        | 300             |
+| 5   | AC-3, AC-22                | The app half: a saved key, denied permission, a changed push token, a lost key, a reinstall.                                                                                        | 400             |
+| 6   | AC-5, AC-6, AC-27          | Show search on the server: `GET /shows`, from AnimeSchedule, with its own limit, the shared cap and the 10-minute reuse.                                                            | 335             |
+| 7   | AC-7, AC-8                 | The app's search screen, with the credit.                                                                                                                                           | 355             |
+| 8   | AC-9, AC-24                | Following on the server: follow, unfollow and list routes, from the stored shows. With the app's functions that call them.                                                          | 260             |
+| 9   | AC-25                      | The app's "My shows" screen, and a follow button on each show in both screens.                                                                                                      | 400             |
+| 10  | AC-10, AC-29               | The server keeps AnimeSchedule's subtitled timetable for last, this and next week, refreshed every 15 minutes.                                                                      | 380             |
+| 11  | AC-11, AC-12, AC-28        | The next subtitled episode of each followed show in "My shows", from the stored schedule.                                                                                           | 330             |
+| 12  | AC-13                      | The alert rule: which episode alerts are due, from the stored schedule. The server also stores when it last fetched each week, and handles unreadable entries. Nothing is sent yet. | 400             |
+| 13  | AC-14, AC-15, AC-16, AC-17 | Episode alerts: the job that runs the alert rule every minute and sends the pushes.                                                                                                 | 400             |
+| 14  | AC-18, AC-19, AC-20        | Alerts for many people: batches, and removal of phones that uninstalled the app.                                                                                                    | 200             |
 
 The first three slices were one. The planner estimated it at about 860 core lines, against a cap of 600. The split makes two exceptions to the usual rules:
 
@@ -233,6 +235,7 @@ Product-owner decisions, dated.
 - 2027-01-01: Sam chose to let the app load show pictures straight from `img.animeschedule.net`, with no token or device key. "The app never talks to AnimeSchedule" means its API. No criterion changes.
 - 2027-01-01: proposed: split slice 8 into a server slice (8) and an app slice (9), because together they are about 740 core lines against a cap of 600. Later slices move up by one. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 - 2027-01-01: proposed: split slice 10 into the stored schedule (10) and the next episode (11), because together they are about 690 core lines against a cap of 600. Later slices move up by one. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
+- 2027-01-02: proposed: split slice 12 into the alert rule (12) and the job that sends the alerts (13), because together they are about 750 core lines against a cap of 600. Batches move to slice 14. Also proposed, under Schedule: what an unreadable entry does, and which of two listings at the same time counts. Slice 12 builds them, because the alert rule depends on them. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 
 ## Dependencies
 
