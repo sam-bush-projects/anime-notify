@@ -16,7 +16,6 @@ Read: the spec's Scope (**Out**, the release line), `packages/app/AGENTS.md`, `p
 
 Lessons:
 
-- The launch screen has no dark version: Expo's template sets its background to white. Sam didn't notice a flash in dark mode on 2027-01-02, so change it (in `app.json`) only if someone sees one. `docs/specs/dark-theme.md` left it out.
 - Nobody has checked the dark theme with Android's three navigation buttons: they may keep their old colour until a restart after a live switch.
 - Expo's template asks for `SYSTEM_ALERT_WINDOW` and storage permissions the app doesn't use. Block them in `app.json`.
 - `dueAlerts()` runs every minute, and each time it scans the whole `follows` table and reads the timetable entries of every followed show. If D1's daily row reads become a limit, narrow both, for example by starting from the entries whose time is near. Keep every listing of an episode in it, or an earlier one could alert.

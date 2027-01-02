@@ -43,6 +43,7 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 - `docs/specs/first-version.md`, slice 9 → `test/my-shows.test.ts`, and the AC-7 and AC-8 tests in `search.test.ts` and `credit.test.ts` (AC-25)
 - `docs/specs/first-version.md`, slice 11 → the AC-12 tests in `test/my-shows.test.ts` (AC-12)
 - `docs/specs/dark-theme.md`, slice 1 → `test/theme.test.ts` (AC-1, AC-2, AC-3)
+- `docs/specs/dark-theme.md`, slice 2 → `test/launch-screen.test.ts` (AC-5)
 
 ## Gotchas
 
@@ -59,5 +60,5 @@ Builds run on EAS, started by a human (`docs/specs/first-version.md`, Live proce
 - Android draws under its bars and the keyboard: `App.tsx` pads for them, without a safe-area library.
 - In `src/`, colour values live only in `theme.ts`; a test scans `src/`, comments included. Components take a required `theme` prop. Only a phone proves the light and dark switch.
 - Android draws the notification and monochrome icons from transparency alone: keep them white on transparent, or they show as a solid square.
-- An icon change needs a new app build.
+- An icon or launch screen change needs a new app build. `app.json` repeats the two background colours of `theme.ts` for the launch screen; a test compares them.
 - Unit tests don't prove the native side or the EAS build. AC-4 (live) does.
