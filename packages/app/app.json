@@ -16,7 +16,16 @@
     },
     "plugins": [
       ["expo-notifications", { "icon": "./assets/notification.png", "color": "#1a5fb4" }],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#fff",
+          "dark": { "backgroundColor": "#121212" }
+        }
+      ]
     ],
     "extra": { "eas": { "projectId": "432f3e96-57fd-4565-b2f2-73e874cccb1b" } }
   }

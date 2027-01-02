@@ -4,7 +4,7 @@ spec: none
 
 # release: handoff
 
-The first version works on Sam's phone. These follow-ups from `docs/specs/first-version.md` wait for the release spec, which nobody has written yet.
+The first version works on Sam's phone. These follow-ups from `docs/specs/first-version.md` and `docs/specs/dark-theme.md` wait for the release spec, which nobody has written yet.
 
 ## Next session
 
@@ -16,7 +16,7 @@ Read: the spec's Scope (**Out**, the release line), `packages/app/AGENTS.md`, `p
 
 Lessons:
 
-- The app has an icon since PR 97. It needs a new app build (`docs/setup.md`, "App icon build").
+- Nobody has checked the dark theme with Android's three navigation buttons: they may keep their old colour until a restart after a live switch.
 - Expo's template asks for `SYSTEM_ALERT_WINDOW` and storage permissions the app doesn't use. Block them in `app.json`.
 - `dueAlerts()` runs every minute, and each time it scans the whole `follows` table and reads the timetable entries of every followed show. If D1's daily row reads become a limit, narrow both, for example by starting from the entries whose time is near. Keep every listing of an episode in it, or an earlier one could alert.
 - The cloud environment calls AnimeSchedule with its own saved token, so real responses can be fetched with `curl`.
