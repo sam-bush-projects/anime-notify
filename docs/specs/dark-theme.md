@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: product
 packages: [app]
 evidence-date: 2027-01-02
@@ -73,4 +73,4 @@ None open.
 
 ## Live procedure results
 
-None yet.
+- AC-4, 2027-01-02: pass. Sam installed a `preview` build made after PR 99 merged, on an Android phone. Sam confirmed that the colours change right away, that the search stays when dark mode is switched, and that the bottom bar is easy to see in light mode. Sam's screenshot shows "My shows" in dark mode: light text, buttons, tabs and status bar icons on the very dark grey. The phone uses gesture navigation, so Android's three navigation buttons are unchecked.
