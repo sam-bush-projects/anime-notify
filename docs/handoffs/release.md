@@ -10,7 +10,7 @@ The first version works on Sam's phone. These follow-ups from `docs/specs/first-
 
 Start line: `Write the release spec`, in a new session from latest main, when Sam asks for it. Follow `grill-me` or `write-spec`.
 
-Now: branch none, uncommitted files none, last `pnpm check` passed, next action: Sam decides when to start the release spec, and the "First alert after slice 15" row in `docs/setup.md` gets its result.
+Now: branch none, uncommitted files none, last `pnpm check` passed, next action: Sam decides when to start the release spec.
 
 Read: the spec's Scope (**Out**, the release line), `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
