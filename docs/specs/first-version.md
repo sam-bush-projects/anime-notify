@@ -79,8 +79,9 @@ People who watch subtitled anime have to check streaming sites to learn whether 
 - If any of the three weeks fails, the fetch counts as failed. The job then uses the stored timetable when every week in it is at most 60 minutes old. Otherwise it waits and tries again the next minute.
 - An entry that covers several episodes gives one alert that names the range.
 - The job records an alert before it sends it, so a crash can lose an alert but never repeat one. When Expo refuses a request, only the records of that request are removed and the job tries again the next minute. A timeout keeps the records, because Expo may have accepted the request.
-- When Expo refuses a request because some of its push tokens belong to another Expo project, the job takes those tokens off their devices and sends the rest again in the same run. Such a device keeps its follows and gets alerts again once it sends a good token.
+- When Expo refuses a request because some of its push tokens belong to another Expo project, the job takes those tokens off their devices and sends the rest again in the same run. Such a device keeps its follows and gets alerts again once it sends a good token. Setting a token aside needs the `EXPO_EXPERIENCE` secret; without it nothing is set aside.
 - A run makes at most 10 push requests of at most 100 messages. The rest go out the next minute.
+- Expo answers each push with a ticket. 15 minutes after sending, the job asks once for its receipt, for at most 1,000 tickets a run. A receipt that is missing then is not asked for again. A failed request is tried again every minute, until the ticket is 24 hours old. Only `DeviceNotRegistered` deletes a device, and only while it still has the push token that was sent to.
 - The push title is the show's title. The body is `Episode 5 is due now with subtitles` or `Episodes 1–4 are due now with subtitles`.
 
 **App.**
@@ -242,6 +243,7 @@ Product-owner decisions, dated.
 - 2027-01-02: proposed: split slice 12 into the alert rule (12) and the job that sends the alerts (13), because together they are about 750 core lines against a cap of 600. Batches move to slice 14. Also proposed, under Schedule: what an unreadable entry does, and which of two listings at the same time counts. Slice 12 builds them, because the alert rule depends on them. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 - 2027-01-02: proposed with slice 13, under Schedule: a week with no fully readable entry counts as a failed fetch, and two listings of one episode in one week are stored as the one that counts. Also, under Slices: slice 14 sets aside a push token that makes Expo refuse a whole request. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 - 2027-01-02: proposed: split slice 14 into batches (14) and the removal of phones that uninstalled the app (15), because together they are about 700 core lines against a cap of 600. Also proposed, under Every minute: what happens to a push token of another Expo project, and at most 10 push requests a run. The name of our own Expo project is a Worker secret, because it holds the account name and the repo is public. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
+- 2027-01-02: proposed with slice 15, under Every minute: how long receipts are asked for, and that setting a token aside needs the `EXPO_EXPERIENCE` secret. No criterion changes. Proposed by the agent; Sam accepts it by merging the PR that records it.
 
 ## Dependencies
 

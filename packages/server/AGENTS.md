@@ -1,6 +1,6 @@
 # packages/server
 
-The HTTP API: a Cloudflare Worker with a D1 database. It registers phones, replaces their push tokens, searches shows on AnimeSchedule, keeps each phone's follows and their next episodes, sends a test push through Expo, limits requests per address, stores the subtitled timetable every 15 minutes and pushes due episode alerts every minute.
+The HTTP API: a Cloudflare Worker with a D1 database. It registers phones, replaces their push tokens, searches shows on AnimeSchedule, keeps each phone's follows and their next episodes, sends a test push through Expo, limits requests per address, stores the subtitled timetable every 15 minutes, pushes due episode alerts every minute and removes phones that uninstalled the app.
 
 ## Commands
 
@@ -17,7 +17,7 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 | ---------------------- | ----------------------------------------------------------------------- |
 | `src/index.ts`         | Worker entry: `handle()`, routes, `KEYED_ROUTES`, the cron handler.     |
 | `src/device-key.ts`    | Device key, its hash, the Expo push token check.                        |
-| `src/devices.ts`       | `register()`, `findDevice()`, `replacePushToken()`, `dropPushTokens()`. |
+| `src/devices.ts`       | Register, find, change, set aside and delete devices.                   |
 | `src/shows.ts`         | `normalizeQuery()`, `searchShows()`: 10-minute reuse, shared call cap.  |
 | `src/follows.ts`       | `follow()`, `unfollow()`, `listFollows()`: stored shows only.           |
 | `src/schedule.ts`      | `isoWeeks()`, `refreshSchedule()`, the followed entries.                |
@@ -26,7 +26,8 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 | `src/alert-job.ts`     | `runMinute()`, the cron job: refresh, record, send in batches.          |
 | `src/animeschedule.ts` | `searchAnime()`, `fetchTimetable()`: the only calls to AnimeSchedule.   |
 | `src/limits.ts`        | `isOverLimit()`: one limiter per request, by route and address.         |
-| `src/push.ts`          | `Send`, `sendPush()`: one Expo request for an array of messages.        |
+| `src/push.ts`          | `Send`, `sendPush()`, `fetchReceipts()`: the only calls to Expo.        |
+| `src/receipts.ts`      | `storeTickets()`, `readReceipts()`: Expo tickets and their receipts.    |
 | `migrations/`          | D1 schema, applied in name order.                                       |
 | `test/helpers.ts`      | Fake D1 (real migrations) and limiters (`wrangler.jsonc`); fake `send`. |
 | `test/fixtures/`       | AnimeSchedule responses; see the README there.                          |
@@ -43,6 +44,7 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 - `docs/specs/first-version.md`, slice 12 → `test/alert-rule.test.ts` (AC-13)
 - `docs/specs/first-version.md`, slice 13 → `test/alert-job.test.ts` (AC-14 to AC-17)
 - `docs/specs/first-version.md`, slice 14 → `test/push.test.ts` (AC-18), with the job harness in `test/job.ts`
+- `docs/specs/first-version.md`, slice 15 → the AC-19 tests in `test/push.test.ts`; AC-20 is live
 
 ## Gotchas
 
@@ -54,9 +56,11 @@ pnpm --filter @ai-bootstrap/server exec wrangler dev   # local server; delete .w
 - Pick an episode's time only through `src/listing.ts`: it knows `raw`, delayed and moved entries.
 - Decide what to alert only through `dueAlerts()`. A handler or job never repeats the rule.
 - Take time from `Date.now()` and bind it: SQLite's clock ignores the tests' fake one.
-- Call Expo only through `sendPush()`. Never log Expo's message or a push token. An error `code` is logged only when it looks like a code: Expo could put a token there.
+- Call Expo only through `sendPush()` and `fetchReceipts()`. Never log Expo's message or a push token. An error `code` is logged only when it looks like a code: Expo could put a token there.
 - `runMinute()` loops over the due alerts: batches of 100, at most 10 requests a run, the rest next minute.
 - `EXPO_EXPERIENCE` (a Worker secret, `@<account>/anime-notify`) names our Expo project. When Expo refuses a batch because it holds another project's tokens, those get a `NULL` push token and the rest go again. Without the secret, or when Expo doesn't list our name, nothing is set aside. Never write the real account name in the repo.
+- Only `DeviceNotRegistered`, in a ticket or a receipt, deletes a device, and only while it holds the token that was sent to. An error ticket keeps its alert record.
+- Receipts are read on every run, after the alerts, once per ticket, 15 minutes or more after sending. A failed request keeps its tickets, up to 24 hours. They are at most 1,000 a run, in one request outside the 10 push requests.
 - The alert job records before it sends, and removes the records only when Expo `refused` the request. Never log an `Alert` or a database error's text: they can hold a token or a key hash.
 - One cron trigger runs every minute and refreshes on the quarter hour. Don't add a second one: both would start together and race.
 - The D1 fake does not prove D1's own limits or behaviour, and the fake `send` does not prove Expo delivers. AC-4 (live) does.

@@ -1,7 +1,8 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { type Alert, dueAlerts } from "./alert-rule.js";
-import { dropPushTokens } from "./devices.js";
-import { type Send, sendPush } from "./push.js";
+import { deleteDevices, dropPushTokens } from "./devices.js";
+import { type Answer, GONE, type Send, sendPush } from "./push.js";
+import { readReceipts, storeTickets } from "./receipts.js";
 import { isScheduleFresh, refreshSchedule } from "./schedule.js";
 
 const QUARTER_MS = 15 * 60_000;
@@ -40,11 +41,27 @@ const message = ({ pushToken, title, firstEpisode, lastEpisode }: Alert) => ({
       : `Episodes ${firstEpisode}–${lastEpisode} are due now with subtitles`,
 });
 
-/**
- * One run of the cron. Refreshes the timetable on a quarter hour and before any alert, then sends
- * what is due. Never log an alert: it holds a push token and a key hash.
- */
-export async function runMinute(
+/** Deletes the devices the tickets name as gone, and keeps the good tickets for their receipts. */
+async function takeTickets(db: D1Database, alerts: Alert[], tickets: Answer[], now: number) {
+  const sent = tickets.map(({ id, error }, i) => {
+    const { keyHash, pushToken } = alerts[i]!;
+    return { id, error, keyHash, pushToken };
+  });
+  await deleteDevices(
+    db,
+    sent.filter(({ error }) => error === GONE),
+  );
+  const good = sent.filter(({ error }) => error === null);
+  await storeTickets(
+    db,
+    good.flatMap(({ id, keyHash, pushToken }) => (id ? [{ id, keyHash, pushToken }] : [])),
+    now,
+  );
+  if (good.length > 0) console.log("alert sent", good.length);
+}
+
+/** Refreshes the timetable on a quarter hour and before any alert, then sends what is due. */
+async function sendAlerts(
   db: D1Database,
   send: Send,
   token: string,
@@ -68,8 +85,8 @@ export async function runMinute(
     due = due.slice(BATCH);
     if (alerts.length === 0) continue;
     requests += 1;
-    const { outcome, foreign } = await sendPush(send, alerts.map(message), experience);
-    if (outcome === "ok") console.log("alert sent", alerts.length);
+    const { outcome, foreign, tickets } = await sendPush(send, alerts.map(message), experience);
+    await takeTickets(db, alerts, tickets, now);
     if (outcome !== "refused") continue;
     await db
       .prepare(`DELETE FROM alerts WHERE (key_hash, show_id, first_episode) IN (${ROWS})`)
@@ -80,4 +97,16 @@ export async function runMinute(
     // The others go again in this run. Every such pass removes an alert, so the loop ends.
     due = [...alerts, ...due].filter(({ pushToken }) => !foreign.includes(pushToken));
   }
+}
+
+/** One run of the cron. Never log an alert: it holds a push token and a key hash. */
+export async function runMinute(
+  db: D1Database,
+  send: Send,
+  token: string,
+  now: number,
+  experience?: string,
+): Promise<void> {
+  await sendAlerts(db, send, token, now, experience);
+  await readReceipts(db, send, now);
 }

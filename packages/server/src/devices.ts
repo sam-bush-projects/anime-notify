@@ -41,3 +41,18 @@ export async function dropPushTokens(db: D1Database, pushTokens: string[]): Prom
     .bind(JSON.stringify(pushTokens))
     .run();
 }
+
+/** Deletes these devices, with their follows. One that has another token by now stays. */
+export async function deleteDevices(
+  db: D1Database,
+  devices: { keyHash: string; pushToken: string }[],
+): Promise<void> {
+  if (devices.length === 0) return;
+  await db
+    .prepare(
+      `DELETE FROM devices WHERE (key_hash, push_token) IN
+       (SELECT value ->> 'keyHash', value ->> 'pushToken' FROM json_each(?))`,
+    )
+    .bind(JSON.stringify(devices))
+    .run();
+}
