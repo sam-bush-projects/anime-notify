@@ -6,7 +6,7 @@ spec: docs/specs/first-version.md
 
 ## Plan
 
-Reviewed 2026-12-27 by the main session. Slices 1 to 7 (slice 3 on 2026-12-29, slices 4 and 5 on 2026-12-31, slices 6 to 11 on 2027-01-01, slices 12 and 13 on 2027-01-02); plan each later slice before building it.
+Reviewed 2026-12-27 by the main session. Slices 1 to 7 (slice 3 on 2026-12-29, slices 4 and 5 on 2026-12-31, slices 6 to 11 on 2027-01-01, slices 12 to 15 on 2027-01-02); plan each later slice before building it.
 
 ### Slice 1
 
@@ -298,6 +298,61 @@ Decisions: one cron trigger, because two would start together each quarter hour 
 
 Risks: a mixed request can be refused as a whole because of one token (see Lessons). AC-20 proves the real path.
 
+### Slices 14 and 15
+
+Planned 2027-01-02 as one slice, at about 700 core lines, so split: slice 14 is batches and tokens of another Expo project, slice 15 is tickets and receipts.
+
+#### Slice 14
+
+AC → test, in `packages/server/test/push.test.ts`, through `worker.scheduled()` like slice 13's:
+
+- AC-18: 250 followers give requests of 100, 100 and 50. Expo answers 400 to the second only. The next run sends exactly those 100 tokens, and a third run sends nothing.
+- AC-18, a foreign token: Expo answers 400 with `errors: [{ code: "PUSH_TOO_MANY_EXPERIENCE_IDS", details: { [ours]: [...], "@stranger/app": [...] } }]` while the request holds it. The same run sends the others once, without it. Its device keeps its row and follows, with a `NULL` push token, and later runs skip it. After `PUT /devices/me` with a good token it gets the alert.
+- AC-18, `it.each`, nothing is set aside, later batches still go out, the next run sends again, and no token is logged: another error code, no `details`, `details` not an object, values that aren't lists of strings, our name absent, our name with none of the request's tokens, foreign tokens that aren't in the request, no `EXPO_EXPERIENCE`.
+- AC-18, the cap: 1,001 followers give 10 requests, then 1 in the next run.
+
+Files, in order:
+
+1. `test/job.ts`: `job()`, `listing()`, `accepted()` and the log spies, moved unchanged out of `alert-job.test.ts`, which imports them. The fake env in `test/helpers.ts` gets `EXPO_EXPERIENCE`, a made-up name.
+2. `test/push.test.ts`.
+3. `src/push.ts`: `sendPush(send, messages, experience?)` returns `{ outcome, foreign }`; `outcome` keeps slice 13's three values and rules. `foreign` is the request's tokens that `details` lists under other names and not under ours, and is empty unless the code is `PUSH_TOO_MANY_EXPERIENCE_IDS` and `details` lists a token of this request under our name. It logs Expo's error code only when it matches `/^[A-Za-z_]{1,40}$/`, else `unknown`, for a ticket error too.
+4. `src/devices.ts`: `dropPushTokens(db, tokens)` sets `push_token = NULL` by token, in one `json_each` statement.
+5. `src/alert-job.ts`: a loop over the due alerts, at most 10 requests a run: take 100, record, send, settle. On `refused`, delete exactly those records; with `foreign` tokens, also drop them, put the batch's other alerts back in front and leave those tokens out of every alert still waiting. Each such pass removes an alert, so it ends. A batch of which nothing was recorded costs no request.
+6. `src/index.ts`: `Env.EXPO_EXPERIENCE?: string`, passed to `runMinute()`; `/test-push` reads `outcome`.
+7. Docs, and a rollout row: `wrangler secret put EXPO_EXPERIENCE`, then deploy.
+
+Decisions:
+
+- Setting aside clears the push token and doesn't delete the device: `dueAlerts()` already skips it, and the follows stay.
+- The name of our Expo project, `@<account>/anime-notify`, is a Worker secret, not a constant: it holds Sam's account name, and the repo is public. Never write the real one in the repo or a PR. Without it nothing is set aside, and everything else works.
+- Nothing is set aside unless our own name is in the answer, because a wrong name would take the token off every phone. Never pick the biggest group instead: a stranger could outnumber real users.
+- Resending in the same run, or a stranger who registers a token a minute could hold up a batch for 2 hours.
+- 10 requests a run keeps under Cloudflare's 50 outside requests. D1's free limit is 1,000 queries a run (docs read 2027-01-02).
+
+Risks: the shape of Expo's refusal comes from its docs, not from a real one. A refusal without usable details holds up its own batch of 100 for up to 2 hours.
+
+#### Slice 15
+
+AC → test, in `packages/server/test/push.test.ts`:
+
+- AC-19, tickets: one `DeviceNotRegistered` among good ones deletes only that device and its follows, by position. A ticket list shorter than the request deletes nobody.
+- AC-19, receipts: none asked for at 14 minutes, the right ids once at 15, and `DeviceNotRegistered` deletes the device and its follows. A device whose token was replaced survives, and so does one that registered the same token under a new key.
+- AC-19, `it.each` over the other documented codes and a made-up text that holds a token: the device stays, the code is logged, no token or key hash is.
+- AC-19, bounds: a missing receipt is dropped and counted in the log; a failed receipts request is tried again the next minute, and its tickets are gone after 24 hours; 1,001 tickets give a request of 1,000, then one of 1.
+- AC-20: live, after the rollout.
+
+Files, in order:
+
+1. Tests. `test/job.ts` answers `/push/getReceipts`, and `requests()` leaves those calls out.
+2. `migrations/0006_push_tickets.sql`: `push_tickets(id TEXT PRIMARY KEY, key_hash TEXT NOT NULL REFERENCES devices(key_hash) ON DELETE CASCADE, push_token TEXT NOT NULL, sent_at INTEGER NOT NULL)`, with indexes on `sent_at` and `key_hash`.
+3. `src/push.ts`: `sendPush()` also returns `tickets`, in message order, or `[]` and `failed` when their number differs. `fetchReceipts(send, ids)` returns null on any failure.
+4. `src/devices.ts`: `deleteDevices(db, [{ keyHash, pushToken }])` deletes a row only when both still match.
+5. `src/receipts.ts`: `storeTickets()`, for devices that still exist, `ON CONFLICT DO NOTHING`; `readReceipts(db, send, now)`: delete tickets over 24 hours old, ask for the 1,000 oldest that are at least 15 minutes old, delete the unregistered devices, log the other codes, then delete the tickets it asked about.
+6. `src/alert-job.ts`: after each batch, delete the devices its tickets name and store the good ones. `alert sent` counts the good tickets. Receipts are read after the alerts, on every run.
+7. Docs, and rows in `docs/setup.md`: the rollout (migration, then deploy) and AC-20. Sam merges the PR, because it has a migration.
+
+Decisions: an error ticket keeps its alert record, so it isn't sent again. A receipt is asked for once: a dead token shows up again at the next alert. Tickets are stored after sending, so a crash loses a receipt and never repeats an alert.
+
 ## Slices
 
 | #   | State       | Branch                                  | PR  |
@@ -314,14 +369,15 @@ Risks: a mixed request can be refused as a whole because of one token (see Lesso
 | 10  | merged      | claude/project-thread-tj1dfl            | #88 |
 | 11  | merged      | claude/project-thread-q2qhe0            | #92 |
 | 12  | merged      | claude/project-thread-qq6497            | #93 |
-| 13  | in review   | claude/project-thread-434bvl            |     |
-| 14  | not started |                                         |     |
+| 13  | merged      | claude/project-thread-434bvl            | #94 |
+| 14  | in review   | claude/project-thread-gkje1w            |     |
+| 15  | not started |                                         |     |
 
 ## Next session
 
-Start line: `Build slice 14 of docs/specs/first-version.md`, in a new session from latest main.
+Start line: `Build slice 15 of docs/specs/first-version.md`, in a new session from latest main.
 
-Now: slice 13 is on `claude/project-thread-434bvl`, last `pnpm check` passed, next action its PR merges, then the "Slice 13 rollout" row in `docs/setup.md`, after the "Slice 12 rollout" one. The "Slice 11 app build" and "Status bar app build" rows are open too. Slice 14 is not planned: run `planner` for it, and give it the Lessons on Expo and on the alert job.
+Now: slice 14 is on `claude/project-thread-gkje1w`, last `pnpm check` passed, next action its PR merges, then the "Slice 14 rollout" row in `docs/setup.md`, after the "Slice 12 rollout" and "Slice 13 rollout" ones. The "Slice 11 app build" and "Status bar app build" rows are open too. Slice 15 is the last one and is planned above. After it: close the spec (`docs/specs/README.md` step 6).
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -342,9 +398,10 @@ Lessons:
 - AnimeSchedule's timetable gives London local times unless the call sends `tz=UTC`.
 - Test the cron through the default export: `worker.scheduled({ scheduledTime }, env)`, with the global `fetch` stubbed by `send`, as `schedule.test.ts` does.
 - `src/listing.ts` picks the listing that counts. The alert rule calls `latestListings()` and never repeats it. `followedEntries()` in `src/schedule.ts` reads one device's entries; the alert job needs those of every followed show.
-- Expo (docs read 2027-01-02): a whole request fails with a 4xx or 5xx and an `errors` list, and 429 and 5xx may be retried. So `sendPush()` gives `refused`, which is safe to send again, for a 4xx and for a 5xx whose body has an `errors` list, and `failed` for the rest. One token of another Expo project fails the whole request (`PUSH_TOO_MANY_EXPERIENCE_IDS`, with the tokens under `details`), and registration takes any well-formed token. Slice 14 must set such tokens aside, or one stranger's token blocks alerts. Do it before the public release.
+- Expo (docs read 2027-01-02): a whole request fails with a 4xx or 5xx and an `errors` list, and 429 and 5xx may be retried. So `sendPush()` gives `refused`, which is safe to send again, for a 4xx and for a 5xx whose body has an `errors` list, and `failed` for the rest. One token of another Expo project fails the whole request (`PUSH_TOO_MANY_EXPERIENCE_IDS`, with the tokens under `details`), and registration takes any well-formed token. Slice 14 sets such tokens aside, when the Worker secret `EXPO_EXPERIENCE` holds our project's name. Never write that name in the repo or a PR: it holds the account name.
 - `dueAlerts()` in `src/alert-rule.ts` returns what is due, oldest listing first, and writes nothing: `runMinute()` in `src/alert-job.ts` records in `alerts`, sends, and removes the records when Expo refused. `timetable_weeks` holds when each stored week was last fetched; a week with no row counts as too old.
-- `runMinute()` sends at most 100 alerts a minute. Slice 14 turns its last part (record, send, settle) into a loop over batches of 100. An error ticket makes the whole batch `failed`, so no `alert sent` line is logged for it, and nobody reads the ticket yet.
-- `dueAlerts()` now runs every minute and reads the entries of every followed show. If D1's daily row reads become a limit, narrow that query, but keep every listing of an episode in it, or an earlier one could alert.
+- `runMinute()` sends batches of 100, at most 10 requests a run. An error ticket makes its whole batch `failed`, so no `alert sent` line is logged for it, and nobody reads the ticket before slice 15.
+- `dueAlerts()` runs every minute, and each time it scans the whole `follows` table and reads the timetable entries of every followed show. If D1's daily row reads become a limit, narrow both, for example by starting from the entries whose time is near. Keep every listing of an episode in it, or an earlier one could alert.
 - In a cloud session the default Node is 22: `nvm install`, then put its `bin` first in `PATH` in every shell, in the agents' too.
-- A deploy through the Cloudflare connector sets the cron trigger in a separate call (`PUT …/workers/scripts/anime-notify/schedules`), and `keep_bindings: ["secret_text"]` keeps the AnimeSchedule token.
+- A deploy through the Cloudflare connector sets the cron trigger in a separate call (`PUT …/workers/scripts/anime-notify/schedules`), and `keep_bindings: ["secret_text"]` keeps the AnimeSchedule token. Once `EXPO_EXPERIENCE` is set, the same setting keeps it.
+- Tests of the alert job use `job()` in `packages/server/test/job.ts`: `expo.reply` gets a request's messages, `requests()` gives the Expo requests since its last call.

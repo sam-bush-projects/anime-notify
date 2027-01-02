@@ -1,11 +1,14 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import { type Alert, dueAlerts } from "./alert-rule.js";
+import { dropPushTokens } from "./devices.js";
 import { type Send, sendPush } from "./push.js";
 import { isScheduleFresh, refreshSchedule } from "./schedule.js";
 
 const QUARTER_MS = 15 * 60_000;
-/** The most messages Expo takes in one request. The rest go out the next minute. */
+/** The most messages Expo takes in one request. */
 const BATCH = 100;
+/** Keeps a run under Cloudflare's 50 outside requests. The rest go out the next minute. */
+const MAX_REQUESTS = 10;
 
 const ROWS = `SELECT value ->> 'keyHash', value ->> 'showId', value ->> 'firstEpisode'
   FROM json_each(?)`;
@@ -46,6 +49,7 @@ export async function runMinute(
   send: Send,
   token: string,
   now: number,
+  experience?: string,
 ): Promise<void> {
   const refresh = () => refreshSchedule(db, send, token, now);
   let fetched = now % QUARTER_MS < 60_000 ? await refresh() : undefined;
@@ -57,15 +61,23 @@ export async function runMinute(
   }
   if (due.length === 0 || (!fetched && !(await isScheduleFresh(db, now)))) return;
 
-  // Recorded before sending: a crash can lose an alert but never repeat one.
-  const alerts = await record(db, due.slice(0, BATCH));
-  if (alerts.length === 0) return;
-  const result = await sendPush(send, alerts.map(message));
-  if (result === "ok") console.log("alert sent", alerts.length);
-  if (result === "refused") {
+  let requests = 0;
+  while (due.length > 0 && requests < MAX_REQUESTS) {
+    // Recorded before sending: a crash can lose an alert but never repeat one.
+    const alerts = await record(db, due.slice(0, BATCH));
+    due = due.slice(BATCH);
+    if (alerts.length === 0) continue;
+    requests += 1;
+    const { outcome, foreign } = await sendPush(send, alerts.map(message), experience);
+    if (outcome === "ok") console.log("alert sent", alerts.length);
+    if (outcome !== "refused") continue;
     await db
       .prepare(`DELETE FROM alerts WHERE (key_hash, show_id, first_episode) IN (${ROWS})`)
       .bind(JSON.stringify(alerts))
       .run();
+    if (foreign.length === 0) continue;
+    await dropPushTokens(db, foreign);
+    // The others go again in this run. Every such pass removes an alert, so the loop ends.
+    due = [...alerts, ...due].filter(({ pushToken }) => !foreign.includes(pushToken));
   }
 }
