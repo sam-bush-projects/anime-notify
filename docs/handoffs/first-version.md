@@ -339,45 +339,46 @@ AC → test, in `packages/server/test/push.test.ts`:
 - AC-19, receipts: none asked for at 14 minutes, the right ids once at 15, and `DeviceNotRegistered` deletes the device and its follows. A device whose token was replaced survives, and so does one that registered the same token under a new key.
 - AC-19, `it.each` over the other documented codes and a made-up text that holds a token: the device stays, the code is logged, no token or key hash is.
 - AC-19, bounds: a missing receipt is dropped and counted in the log; a failed receipts request is tried again the next minute, and its tickets are gone after 24 hours; 1,001 tickets give a request of 1,000, then one of 1.
+- AC-18, follow-up from slice 14's review: a refusal whose `errors` list has the project error second, after another error, still sets the foreign token aside.
 - AC-20: live, after the rollout.
 
 Files, in order:
 
 1. Tests. `test/job.ts` answers `/push/getReceipts`, and `requests()` leaves those calls out.
 2. `migrations/0006_push_tickets.sql`: `push_tickets(id TEXT PRIMARY KEY, key_hash TEXT NOT NULL REFERENCES devices(key_hash) ON DELETE CASCADE, push_token TEXT NOT NULL, sent_at INTEGER NOT NULL)`, with indexes on `sent_at` and `key_hash`.
-3. `src/push.ts`: `sendPush()` also returns `tickets`, in message order, or `[]` and `failed` when their number differs. `fetchReceipts(send, ids)` returns null on any failure.
+3. `src/push.ts`: `sendPush()` also returns `tickets`, in message order, or `[]` and `failed` when their number differs. `fetchReceipts(send, ids)` returns null on any failure. `foreignTokens()` gets the first error in the list with the project code, not just the first error.
 4. `src/devices.ts`: `deleteDevices(db, [{ keyHash, pushToken }])` deletes a row only when both still match.
 5. `src/receipts.ts`: `storeTickets()`, for devices that still exist, `ON CONFLICT DO NOTHING`; `readReceipts(db, send, now)`: delete tickets over 24 hours old, ask for the 1,000 oldest that are at least 15 minutes old, delete the unregistered devices, log the other codes, then delete the tickets it asked about.
-6. `src/alert-job.ts`: after each batch, delete the devices its tickets name and store the good ones. `alert sent` counts the good tickets. Receipts are read after the alerts, on every run.
-7. Docs, and rows in `docs/setup.md`: the rollout (migration, then deploy) and AC-20. Sam merges the PR, because it has a migration.
+6. `src/alert-job.ts`: after each batch, delete the devices its tickets name and store the good ones. `alert sent` counts the good tickets. Receipts are read after the alerts, on every run, also when nothing is due or the schedule isn't fresh.
+7. Docs: the spec's "Every minute" says that setting a token aside needs the `EXPO_EXPERIENCE` secret. Rows in `docs/setup.md`: the rollout (migration, then deploy) and AC-20. Sam merges the PR, because it has a migration.
 
 Decisions: an error ticket keeps its alert record, so it isn't sent again. A receipt is asked for once: a dead token shows up again at the next alert. Tickets are stored after sending, so a crash loses a receipt and never repeats an alert.
 
 ## Slices
 
-| #   | State       | Branch                                  | PR  |
-| --- | ----------- | --------------------------------------- | --- |
-| 1   | merged      | first-version-slice-1                   | #9  |
-| 2   | merged      | claude/project-thread-eta3p9            | #10 |
-| 3   | merged      | claude/project-thread-pimvy7            | #30 |
-| 4   | merged      | claude/project-thread-vy7xzy            | #50 |
-| 5   | merged      | claude/registration-app-179876812429919 | #54 |
-| 6   | merged      | claude/project-thread-f4636y            | #78 |
-| 7   | merged      | claude/project-thread-us822v            | #79 |
-| 8   | merged      | claude/project-thread-ds6oyt            | #85 |
-| 9   | merged      | claude/project-thread-7bag63            | #87 |
-| 10  | merged      | claude/project-thread-tj1dfl            | #88 |
-| 11  | merged      | claude/project-thread-q2qhe0            | #92 |
-| 12  | merged      | claude/project-thread-qq6497            | #93 |
-| 13  | merged      | claude/project-thread-434bvl            | #94 |
-| 14  | in review   | claude/project-thread-gkje1w            |     |
-| 15  | not started |                                         |     |
+| #   | State     | Branch                                  | PR  |
+| --- | --------- | --------------------------------------- | --- |
+| 1   | merged    | first-version-slice-1                   | #9  |
+| 2   | merged    | claude/project-thread-eta3p9            | #10 |
+| 3   | merged    | claude/project-thread-pimvy7            | #30 |
+| 4   | merged    | claude/project-thread-vy7xzy            | #50 |
+| 5   | merged    | claude/registration-app-179876812429919 | #54 |
+| 6   | merged    | claude/project-thread-f4636y            | #78 |
+| 7   | merged    | claude/project-thread-us822v            | #79 |
+| 8   | merged    | claude/project-thread-ds6oyt            | #85 |
+| 9   | merged    | claude/project-thread-7bag63            | #87 |
+| 10  | merged    | claude/project-thread-tj1dfl            | #88 |
+| 11  | merged    | claude/project-thread-q2qhe0            | #92 |
+| 12  | merged    | claude/project-thread-qq6497            | #93 |
+| 13  | merged    | claude/project-thread-434bvl            | #94 |
+| 14  | merged    | claude/project-thread-gkje1w            | #95 |
+| 15  | in review | claude/project-thread-4510er            |     |
 
 ## Next session
 
-Start line: `Build slice 15 of docs/specs/first-version.md`, in a new session from latest main.
+Start line: `Run AC-20 and close docs/specs/first-version.md`, in a new session from latest main, once slice 15 has merged.
 
-Now: slice 14 is on `claude/project-thread-gkje1w`, last `pnpm check` passed, next action its PR merges, then the "Slice 14 rollout" row in `docs/setup.md`, after the "Slice 12 rollout" and "Slice 13 rollout" ones. The "Slice 11 app build" and "Status bar app build" rows are open too. Slice 15 is the last one and is planned above. After it: close the spec (`docs/specs/README.md` step 6).
+Now: slice 15, the last one, is on `claude/project-thread-4510er`, last `pnpm check` passed, next action its PR merges (Sam merges it: it has a migration). Then the "Slice 12 rollout" to "Slice 15 rollout" rows in `docs/setup.md`, in order, each only with Sam's approval, and the "AC-20 live check" row. The "Slice 11 app build" and "Status bar app build" rows are open too. Then close the spec: mark slice 15 merged, record AC-20, set the spec to `implemented`, move the lessons below and delete this file (`docs/specs/README.md` step 6).
 
 Read: the spec's Slices and Live procedures sections, `packages/app/AGENTS.md`, `packages/server/AGENTS.md`.
 
@@ -400,8 +401,8 @@ Lessons:
 - `src/listing.ts` picks the listing that counts. The alert rule calls `latestListings()` and never repeats it. `followedEntries()` in `src/schedule.ts` reads one device's entries; the alert job needs those of every followed show.
 - Expo (docs read 2027-01-02): a whole request fails with a 4xx or 5xx and an `errors` list, and 429 and 5xx may be retried. So `sendPush()` gives `refused`, which is safe to send again, for a 4xx and for a 5xx whose body has an `errors` list, and `failed` for the rest. One token of another Expo project fails the whole request (`PUSH_TOO_MANY_EXPERIENCE_IDS`, with the tokens under `details`), and registration takes any well-formed token. Slice 14 sets such tokens aside, when the Worker secret `EXPO_EXPERIENCE` holds our project's name. Never write that name in the repo or a PR: it holds the account name.
 - `dueAlerts()` in `src/alert-rule.ts` returns what is due, oldest listing first, and writes nothing: `runMinute()` in `src/alert-job.ts` records in `alerts`, sends, and removes the records when Expo refused. `timetable_weeks` holds when each stored week was last fetched; a week with no row counts as too old.
-- `runMinute()` sends batches of 100, at most 10 requests a run. An error ticket makes its whole batch `failed`, so no `alert sent` line is logged for it, and nobody reads the ticket before slice 15.
+- `runMinute()` sends batches of 100, at most 10 requests a run. `alert sent` counts the good tickets of a batch, so a batch with one error ticket still logs the others. `readReceipts()` in `src/receipts.ts` runs after the alerts on every run.
 - `dueAlerts()` runs every minute, and each time it scans the whole `follows` table and reads the timetable entries of every followed show. If D1's daily row reads become a limit, narrow both, for example by starting from the entries whose time is near. Keep every listing of an episode in it, or an earlier one could alert.
 - In a cloud session the default Node is 22: `nvm install`, then put its `bin` first in `PATH` in every shell, in the agents' too.
 - A deploy through the Cloudflare connector sets the cron trigger in a separate call (`PUT …/workers/scripts/anime-notify/schedules`), and `keep_bindings: ["secret_text"]` keeps the AnimeSchedule token. Once `EXPO_EXPERIENCE` is set, the same setting keeps it.
-- Tests of the alert job use `job()` in `packages/server/test/job.ts`: `expo.reply` gets a request's messages, `requests()` gives the Expo requests since its last call.
+- Tests of the alert job use `job()` in `packages/server/test/job.ts`: `expo.reply` gets a request's messages, `requests()` gives the push requests since its last call, `expo.receipts` answers a receipts request and `receiptRequests()` gives the ids asked for.

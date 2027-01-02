@@ -16,6 +16,21 @@ const logged = () =>
     { depth: 9 },
   );
 
+const GONE = "DeviceNotRegistered";
+const name = (to: string) => to.slice("ExponentPushToken[".length, -1);
+const errorOf = (error: string) => ({ status: "error", message: token("1"), details: { error } });
+
+/** Tickets with the id `r-<name>`, but an error ticket for the phones in `bad`. */
+const ticketsFor = (messages: PushMessage[], bad: string[] = [], error = GONE) =>
+  Response.json({
+    data: messages.map(({ to }) =>
+      bad.includes(name(to)) ? errorOf(error) : { status: "ok", id: `r-${name(to)}` },
+    ),
+  });
+
+const receipts = (receipt: (id: string) => object) => (ids: string[]) =>
+  Response.json({ data: Object.fromEntries(ids.map((id) => [id, receipt(id)])) });
+
 /** A job with this many phones that follow show "a", which is due at minute 1. */
 async function crowd(count: number) {
   const context = job();
@@ -72,6 +87,20 @@ describe("first-version", () => {
     expect(logged()).not.toMatch(/ExponentPushToken|hash-/);
   });
 
+  it("AC-18: the project error is found after another error", async () => {
+    const { expo, follower, run, requests, store } = job();
+    await follower("one", "a");
+    await follower("bad", "a");
+    await store(listing("a", 1));
+    const details = { [EXPERIENCE]: [token("one")], [STRANGER]: [token("bad")] };
+    const errors = [{ code: "PUSH_TOO_BIG" }, { code: CODE, details }];
+    let calls = 0;
+    expo.reply = (messages) =>
+      ++calls === 1 ? Response.json({ errors }, { status: 400 }) : accepted(messages);
+    await run(1);
+    expect(requests().map(tokens)).toEqual([[token("bad"), token("one")], [token("one")]]);
+  });
+
   // Each gets the refused request's tokens. "idle" is a phone that no request holds.
   type Refusal = (sent: string[]) => object;
   const split = ([first, ...rest]: string[]) => ({ [EXPERIENCE]: rest, [STRANGER]: [first] });
@@ -120,5 +149,138 @@ describe("first-version", () => {
     const next = requests();
     expect(next.map(({ length }) => length)).toEqual([1]);
     expect(new Set(tokens([...first, ...next].flat())).size).toBe(1001);
+  });
+
+  it("AC-19: an error ticket deletes only its device, and a short ticket list nobody", async () => {
+    const { expo, run, rows, follows } = await crowd(103);
+    let calls = 0;
+    let gone = "";
+    expo.reply = (messages) => {
+      if (++calls === 1) return Response.json({ data: [errorOf(GONE)] });
+      gone = messages[1]!.to; // Between two good ones.
+      return ticketsFor(messages, [name(gone)]);
+    };
+    await run(1);
+    expect(rows("devices")).toHaveLength(102);
+    expect(rows("devices").map((row) => row.push_token)).not.toContain(gone);
+    expect(follows()).toHaveLength(102);
+    expect(vi.mocked(console.log).mock.calls).toEqual([["alert sent", 2]]);
+    expect(logged()).not.toMatch(/ExponentPushToken|hash-/);
+  });
+
+  it("AC-19: another ticket error keeps the device, and is logged", async () => {
+    const { expo, rows, follows, run, pushes, receiptRequests } = await crowd(2);
+    expo.reply = (messages) => ticketsFor(messages, ["1"], "MessageRateExceeded");
+    await run(1);
+    expect(pushes()).toHaveLength(2);
+    await run(16);
+    expect(pushes()).toEqual([]);
+    expect(receiptRequests()).toEqual([["r-0"]]);
+    expect(rows("devices")).toHaveLength(2);
+    expect(follows()).toHaveLength(2);
+    expect(logged()).toContain("MessageRateExceeded");
+    expect(logged()).not.toMatch(/ExponentPushToken|hash-/);
+  });
+
+  it("AC-19: a receipt is read once after 15 minutes, and deletes its device", async () => {
+    const context = await crowd(3);
+    const { env, expo, register, rows, follows, run, receiptRequests } = context;
+    expo.reply = (messages) => ticketsFor(messages);
+    expo.receipts = receipts(() => errorOf(GONE));
+    await run(1);
+    // Phone 1 gets a new token, and phone 2 registers its token again under a new key.
+    await env.DB.prepare("UPDATE devices SET push_token = ? WHERE key_hash = 'hash-1'")
+      .bind(token("new"))
+      .run();
+    await register(token("2"));
+    await run(15);
+    expect(receiptRequests()).toEqual([]);
+    await run(16);
+    expect(receiptRequests().map((ids) => ids.filter((id) => id !== "r-2").sort())).toEqual([
+      ["r-0", "r-1"],
+    ]);
+    const left = rows("devices").map((row) => row.push_token);
+    expect(left.sort()).toEqual([token("2"), token("new")]);
+    expect(follows()).toHaveLength(1);
+    await run(17);
+    expect(receiptRequests()).toEqual([]);
+    expect(logged()).not.toMatch(/ExponentPushToken|hash-/);
+  });
+
+  it.each([
+    ["MessageTooBig", "MessageTooBig"],
+    ["MessageRateExceeded", "MessageRateExceeded"],
+    ["MismatchSenderId", "MismatchSenderId"],
+    ["InvalidCredentials", "InvalidCredentials"],
+    [`${token("1")} hash-1`, "unknown"],
+  ])("AC-19: a receipt that says %s keeps the device and is logged", async (error, code) => {
+    const { expo, rows, follows, run } = await crowd(1);
+    expo.receipts = receipts(() => errorOf(error));
+    await run(1);
+    await run(16);
+    expect(rows("devices").map((row) => row.push_token)).toEqual([token("0")]);
+    expect(follows()).toHaveLength(1);
+    expect(logged()).toContain(code);
+    expect(logged()).not.toMatch(/ExponentPushToken|hash-/);
+  });
+
+  it("AC-19: a missing receipt is dropped and counted in the log", async () => {
+    const { expo, rows, run, receiptRequests } = await crowd(3);
+    expo.reply = (messages) => ticketsFor(messages);
+    expo.receipts = (ids) => receipts(() => ({ status: "ok" }))(ids.filter((id) => id === "r-0"));
+    await run(1);
+    vi.mocked(console.log).mockClear();
+    await run(16);
+    expect(logged()).toMatch(/\b2\b/);
+    expect(receiptRequests()).toHaveLength(1);
+    await run(17);
+    expect(receiptRequests()).toEqual([]);
+    expect(rows("devices")).toHaveLength(3);
+  });
+
+  it.each<[string, () => Response]>([
+    ["answers 500", () => new Response(token("0"), { status: 500 })],
+    ["answers without data", () => Response.json({ errors: [token("0")] })],
+    [
+      "throws",
+      () => {
+        throw new Error(token("0"));
+      },
+    ],
+  ])("AC-19: when Expo %s, receipts are asked again for 24 hours", async (_name, reply) => {
+    const { expo, run, receiptRequests } = await crowd(1);
+    expo.reply = (messages) => ticketsFor(messages);
+    expo.receipts = reply;
+    await run(1);
+    for (const minute of [16, 17, 24 * 60]) {
+      await run(minute);
+      expect(receiptRequests()).toEqual([["r-0"]]);
+    }
+    await run(24 * 60 + 3);
+    expect(receiptRequests()).toEqual([]);
+    expect(logged()).not.toMatch(/ExponentPushToken|hash-/);
+  });
+
+  it("AC-19: receipts are read while a stale timetable holds an alert", async () => {
+    const { down, follower, run, pushes, receiptRequests, store } = job();
+    await follower("one", "a", "b");
+    await store(listing("a", 1), listing("b", 70));
+    await run(1);
+    expect(pushes()).toHaveLength(1);
+    down.add("all");
+    await run(75);
+    expect(pushes()).toEqual([]);
+    expect(receiptRequests()).toHaveLength(1);
+  });
+
+  it("AC-19: 1,001 tickets are asked for as 1,000, then 1", async () => {
+    const { run, receiptRequests } = await crowd(1001);
+    await run(1);
+    await run(2);
+    const lengths = () => receiptRequests().map(({ length }) => length);
+    await run(17);
+    expect(lengths()).toEqual([1000]);
+    await run(18);
+    expect(lengths()).toEqual([1]);
   });
 });

@@ -16,15 +16,25 @@ export const listing = (route: string, minute: number, change: object = {}) => (
   ...change,
 });
 
+let tickets = 0; // Ticket ids are unique across requests, as Expo's are.
 export const accepted = (messages: PushMessage[]) =>
-  Response.json({ data: messages.map(() => ({ status: "ok", id: "ticket" })) });
+  Response.json({ data: messages.map(() => ({ status: "ok", id: `ticket-${++tickets}` })) });
+
+const RECEIPTS_URL = "https://exp.host/--/api/v2/push/getReceipts";
 
 /** The job through the cron handler, with AnimeSchedule and Expo answering by host. */
 export function job() {
   const weeks: Record<string, object[]> = {};
   const down = new Set<string>();
-  const expo = { reply: accepted };
+  const noReceipts: (ids: string[]) => Response = () => Response.json({ data: {} });
+  const expo = { reply: accepted, receipts: noReceipts };
+  const asked: string[][] = [];
   const context = setup((url) => {
+    if (url === RECEIPTS_URL) {
+      const { ids } = JSON.parse(String(context.send.mock.lastCall![1].body)) as { ids: string[] };
+      asked.push(ids);
+      return expo.receipts(ids);
+    }
     if (new URL(url).host === "exp.host") {
       return expo.reply(JSON.parse(String(context.send.mock.lastCall![1].body)));
     }
@@ -48,11 +58,13 @@ export function job() {
   };
   const run = (minute: number) =>
     worker.scheduled({ scheduledTime: NOW + minute * 60_000 }, context.env);
-  /** The Expo requests since the last call of this. */
+  /** The ids of each receipts request since the last call of this. */
+  const receiptRequests = () => asked.splice(0);
+  /** The Expo push requests since the last call of this. */
   const requests = () =>
     context.send.mock.calls
       .splice(0)
-      .filter(([url]) => new URL(url).host === "exp.host")
+      .filter(([url]) => new URL(url).host === "exp.host" && url !== RECEIPTS_URL)
       .map(([, init]) => JSON.parse(String(init.body)) as PushMessage[]);
   const pushes = () => requests().flat();
   /** Stores these entries of this week with a refresh at minute 0, when none is due yet. */
@@ -61,7 +73,7 @@ export function job() {
     await run(0);
     expect(pushes()).toEqual([]);
   };
-  return { ...context, weeks, down, expo, follower, run, requests, pushes, store };
+  return { ...context, weeks, down, expo, follower, run, requests, receiptRequests, pushes, store };
 }
 
 /** Silences and records the logs, and undoes every stub after each test. */
